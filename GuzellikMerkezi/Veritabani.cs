@@ -1,0 +1,83 @@
+﻿using System;
+using System.Data;
+using System.IO;
+using Microsoft.Data.Sqlite;
+
+namespace GuzellikMerkezi
+{
+    // Veritabanı ile konuşan tek sınıf. Ekranlar SQL işlerini buradan yapar.
+    public static class Veritabani
+    {
+        private static readonly string Klasor = AppContext.BaseDirectory;
+        private static readonly string DosyaYolu = Path.Combine(Klasor, "guzellik_merkezi.db");
+        private static readonly string BaglantiMetni =
+            new SqliteConnectionStringBuilder { DataSource = DosyaYolu, ForeignKeys = true }.ToString();
+
+        // Program açılırken çağrılır. Tablolar yoksa SQL dosyasını çalıştırıp oluşturur.
+        public static void Hazirla()
+        {
+            long tabloVarMi = Convert.ToInt64(TekDeger(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'Musteriler'"));
+            if (tabloVarMi > 0) return;
+
+            string sql = File.ReadAllText(Path.Combine(Klasor, "guzellik_merkezi.sql"));
+
+            using var baglanti = new SqliteConnection(BaglantiMetni);
+            baglanti.Open();
+            // Transaction: bir komut hata verirse hiçbiri kaydedilmez, yarım veritabanı kalmaz.
+            using var islem = baglanti.BeginTransaction();
+            using var komut = new SqliteCommand(sql, baglanti, islem);
+            komut.ExecuteNonQuery();
+            islem.Commit();
+        }
+
+        // SELECT sorgusu çalıştırır, sonucu tablo olarak verir (listeler için).
+        public static DataTable Listele(string sql, params (string Ad, object? Deger)[] parametreler)
+        {
+            using var baglanti = new SqliteConnection(BaglantiMetni);
+            baglanti.Open();
+            using var komut = KomutHazirla(sql, baglanti, parametreler);
+            using var okuyucu = komut.ExecuteReader();
+
+            var tablo = new DataTable();
+            for (int i = 0; i < okuyucu.FieldCount; i++)
+                tablo.Columns.Add(okuyucu.GetName(i), typeof(object));
+
+            while (okuyucu.Read())
+            {
+                var satir = new object[okuyucu.FieldCount];
+                okuyucu.GetValues(satir);
+                tablo.Rows.Add(satir);
+            }
+            return tablo;
+        }
+
+        // INSERT, UPDATE, DELETE çalıştırır. Etkilenen satır sayısını verir.
+        public static int Calistir(string sql, params (string Ad, object? Deger)[] parametreler)
+        {
+            using var baglanti = new SqliteConnection(BaglantiMetni);
+            baglanti.Open();
+            using var komut = KomutHazirla(sql, baglanti, parametreler);
+            return komut.ExecuteNonQuery();
+        }
+
+        // Tek bir değer getirir (örneğin bir sayı veya toplam).
+        public static object? TekDeger(string sql, params (string Ad, object? Deger)[] parametreler)
+        {
+            using var baglanti = new SqliteConnection(BaglantiMetni);
+            baglanti.Open();
+            using var komut = KomutHazirla(sql, baglanti, parametreler);
+            return komut.ExecuteScalar();
+        }
+
+        // Değerleri SQL metnine yapıştırmak yerine parametre olarak ekler (SQL Injection'a karşı).
+        private static SqliteCommand KomutHazirla(string sql, SqliteConnection baglanti,
+            (string Ad, object? Deger)[] parametreler)
+        {
+            var komut = new SqliteCommand(sql, baglanti);
+            foreach (var (ad, deger) in parametreler)
+                komut.Parameters.AddWithValue(ad, deger ?? DBNull.Value);
+            return komut;
+        }
+    }
+}
