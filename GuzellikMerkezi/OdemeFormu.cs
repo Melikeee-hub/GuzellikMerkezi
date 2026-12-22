@@ -8,13 +8,13 @@ namespace GuzellikMerkezi
     public class OdemeFormu : XtraForm
     {
         private readonly SpinEdit tutar = new SpinEdit { Location = new Point(20, 130), Size = new Size(200, 34) };
-        private readonly decimal kalanBorc;
+        private readonly decimal taksitKalan;
 
         public decimal Tutar => Math.Round(tutar.Value, 2);
 
-        public OdemeFormu(string musteri, string islem, decimal odemesiGereken, decimal kalanBorc)
+        public OdemeFormu(string musteri, string islem, decimal taksitKalan, decimal toplamKalan)
         {
-            this.kalanBorc = kalanBorc;
+            this.taksitKalan = taksitKalan;
             Text = "Ödeme Al";
             ClientSize = new Size(420, 190);
             StartPosition = FormStartPosition.CenterParent;
@@ -27,11 +27,11 @@ namespace GuzellikMerkezi
                 AutoSizeMode = LabelAutoSizeMode.None,
                 Location = new Point(20, 14),
                 Size = new Size(380, 110),
-                Text = $"{musteri}\n{islem}\n\nÖdemesi gereken: {Tablo.Para((double)odemesiGereken)}"
-                     + $"\nToplam kalan borç: {Tablo.Para((double)kalanBorc)}\nGetirdiği tutar:"
+                Text = $"{musteri}\n{islem}\n\nBu taksitten kalan: {Tablo.Para((double)taksitKalan)}"
+                     + $"\nToplam kalan borç: {Tablo.Para((double)toplamKalan)}\nGetirdiği tutar:"
             };
 
-            tutar.Value = odemesiGereken;
+            tutar.Value = taksitKalan;
             var kaydet = new SimpleButton { Text = "Kaydet", Location = new Point(240, 130), Size = new Size(160, 34) };
             kaydet.Click += (gonderen, e) => Kaydet();
 
@@ -43,9 +43,9 @@ namespace GuzellikMerkezi
 
         private void Kaydet()
         {
-            if (Tutar <= 0 || Tutar > kalanBorc)
+            if (Tutar <= 0 || Tutar > taksitKalan)
             {
-                XtraMessageBox.Show(this, "Tutar 0'dan büyük olmalı ve kalan borcu geçmemeli.", "Uyarı",
+                XtraMessageBox.Show(this, "Tutar 0'dan büyük olmalı ve bu taksitin kalanını geçmemeli.\nFazla getirdiyse artanı diğer ayın kutusuna tıklayıp girin.", "Uyarı",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }

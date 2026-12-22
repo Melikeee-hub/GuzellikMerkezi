@@ -26,6 +26,34 @@ namespace GuzellikMerkezi
             // user_version: veritabanının sürüm numarası. Yeni hizmetler sadece bir kez eklenir.
             if (Convert.ToInt64(TekDeger("PRAGMA user_version")) < 1)
                 TopluCalistir(new[] { (Sorgular.HizmetleriEkle, Bos), ("PRAGMA user_version = 1", Bos) });
+
+            // 2. sürüm: her ödeme hangi taksite ait olduğunu bilir.
+            if (Convert.ToInt64(TekDeger("PRAGMA user_version")) < 2)
+                TaksitNumarasiEkle();
+        }
+
+        // Odemeler tablosuna TaksitNo sütunu ekler ve eski ödemeleri taksitlere dağıtır.
+        private static void TaksitNumarasiEkle()
+        {
+            var komutlar = new List<(string Sql, (string Ad, object? Deger)[] Parametreler)>
+            {
+                ("ALTER TABLE Odemeler ADD COLUMN TaksitNo INTEGER NOT NULL DEFAULT 1", Bos),
+                ("DELETE FROM Odemeler", Bos) // aşağıda taksit numarasıyla yeniden eklenir
+            };
+
+            var kalanlar = new Dictionary<long, decimal[]>();
+            foreach (DataRow odeme in Listele(Sorgular.EskiOdemeler).Rows)
+            {
+                long paket = Convert.ToInt64(odeme["PaketId"]);
+                if (!kalanlar.ContainsKey(paket))
+                    kalanlar[paket] = Taksit.Bol(Convert.ToDecimal(odeme["ToplamUcret"]), Convert.ToInt32(odeme["TaksitSayisi"]));
+
+                foreach (var (no, pay) in Taksit.Paylastir(kalanlar[paket], Convert.ToDecimal(odeme["Tutar"])))
+                    komutlar.Add(("INSERT INTO Odemeler (PaketId, Tarih, Tutar, TaksitNo) VALUES ($paket, $tarih, $tutar, $no)",
+                        new (string, object?)[] { ("$paket", paket), ("$tarih", odeme["Tarih"]), ("$tutar", (double)pay), ("$no", no) }));
+            }
+            komutlar.Add(("PRAGMA user_version = 2", Bos));
+            TopluCalistir(komutlar);
         }
 
         // SELECT sorgusu çalıştırır, sonucu tablo olarak verir (listeler için).

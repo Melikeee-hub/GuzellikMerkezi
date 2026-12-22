@@ -17,20 +17,44 @@
             FROM Hizmetler
             ORDER BY HizmetAdi";
 
-        // Ödeyeceği Tutar: randevu ayına kadar birikmiş taksitler - şimdiye kadar ödediği.
+        // Ödeyeceği Tutar: randevu ayına kadarki taksitlerin toplamı - o taksitlere yapılan ödemeler.
         // Sira: randevu ayı, satıştan itibaren kaçıncı taksit ayı? (satış ayı = 1)
         public const string Seanslar = @"
-            SELECT Tarih, Saat, Musteri AS [Müşteri], HizmetAdi AS [Ne İçin Geliyor],
+            SELECT SeansId, PaketId, Tarih, Saat, Musteri AS [Müşteri], HizmetAdi AS [Ne İçin Geliyor],
                    CAST(MAX(0, ROUND(CASE WHEN Sira >= TaksitSayisi THEN ToplamUcret
                                           ELSE Sira * ROUND(ToplamUcret * 1.0 / TaksitSayisi, 2)
-                                     END - Odenen, 2)) AS REAL) AS [Ödeyeceği Tutar],
+                                     END - (SELECT COALESCE(SUM(d.Tutar), 0) FROM Odemeler d
+                                            WHERE d.PaketId = r.PaketId AND d.TaksitNo <= r.Sira), 2)) AS REAL)
+                       AS [Ödeyeceği Tutar],
                    Durum
-            FROM (SELECT s.Tarih, s.Saat, s.Durum, o.*,
+            FROM (SELECT s.SeansId, s.Tarih, s.Saat, s.Durum, o.*,
                          MAX(1, (strftime('%Y', s.Tarih) - strftime('%Y', o.SatisTarihi)) * 12
                               + strftime('%m', s.Tarih) - strftime('%m', o.SatisTarihi) + 1) AS Sira
                   FROM Seanslar s
-                  JOIN PaketOzeti o ON o.PaketId = s.PaketId)
+                  JOIN PaketOzeti o ON o.PaketId = s.PaketId) r
             ORDER BY Tarih DESC, Saat";
+
+        // Hangi paketin hangi taksitine toplam ne kadar ödendi?
+        public const string TaksitOdemeleri = @"
+            SELECT PaketId, TaksitNo, SUM(Tutar) AS Odenen
+            FROM Odemeler
+            GROUP BY PaketId, TaksitNo";
+
+        public const string EskiOdemeler = @"
+            SELECT d.PaketId, d.Tarih, d.Tutar, p.ToplamUcret, p.TaksitSayisi
+            FROM Odemeler d
+            JOIN Paketler p ON p.PaketId = d.PaketId
+            ORDER BY d.OdemeId";
+
+        // Paketteki seans + ödeme sayısı. 0 ise paket hiç kullanılmamıştır.
+        public const string PaketKullanimi = @"
+            SELECT (SELECT COUNT(*) FROM Seanslar WHERE PaketId = $paket)
+                 + (SELECT COUNT(*) FROM Odemeler WHERE PaketId = $paket)";
+
+        public const string SonOdeme = @"
+            SELECT OdemeId, Tarih, Tutar, TaksitNo FROM Odemeler
+            WHERE PaketId = $paket
+            ORDER BY OdemeId DESC LIMIT 1";
 
         // Adı Id ile biten sütunlar ekranda gizlenir, taksit hesabında kullanılır.
         public const string Odemeler = @"

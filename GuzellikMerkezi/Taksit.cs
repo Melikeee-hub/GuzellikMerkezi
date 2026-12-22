@@ -1,7 +1,6 @@
 ﻿namespace GuzellikMerkezi
 {
     // Taksit hesabı. Ekrandan ve veritabanından bağımsızdır, sadece matematik yapar.
-    // Gelen para taksitleri baştan sırayla kapatır; eksik kalan kısım sonraki aya devreder.
     public static class Taksit
     {
         // Toplamı taksitlere böler. Kuruş farkı son taksite eklenir: 1000 / 3 = 333,33 + 333,33 + 333,34
@@ -13,12 +12,21 @@
             return taksitler;
         }
 
-        // no'lu taksite kadar (o da dahil) ödenmesi gereken tutar. Önceki aylardan kalan borç da içindedir.
-        public static decimal Borc(decimal[] taksitler, decimal odenen, int no) =>
-            Math.Max(0, taksitler.Take(no).Sum() - odenen);
-
-        // Sadece no'lu taksitin ödenmemiş kısmı.
-        public static decimal Kalan(decimal[] taksitler, decimal odenen, int no) =>
-            Math.Min(taksitler[no - 1], Borc(taksitler, odenen, no));
+        // Taksit numarası olmayan eski bir ödemeyi, baştan başlayarak boş taksitlere paylaştırır.
+        // kalanlar: her taksitin ödenmemiş kısmı; paylaştırdıkça azalır.
+        public static List<(int No, decimal Tutar)> Paylastir(decimal[] kalanlar, decimal odeme)
+        {
+            var sonuc = new List<(int No, decimal Tutar)>();
+            for (int i = 0; i < kalanlar.Length && odeme > 0; i++)
+            {
+                bool sonTaksit = i == kalanlar.Length - 1;
+                decimal pay = sonTaksit ? odeme : Math.Min(kalanlar[i], odeme);
+                if (pay <= 0) continue;
+                kalanlar[i] -= pay;
+                odeme -= pay;
+                sonuc.Add((i + 1, pay));
+            }
+            return sonuc;
+        }
     }
 }

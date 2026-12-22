@@ -49,7 +49,7 @@ namespace GuzellikMerkezi
             Control ekran = ad switch
             {
                 "Müşteriler" => new MusteriEkrani(),
-                "Seanslar" => new ListeEkrani("Seanslar", Sorgular.Seanslar),
+                "Seanslar" => new SeansEkrani(),
                 "Ödemeler" => new OdemeEkrani(),
                 "Hizmetler" => new ListeEkrani("Hizmetler", Sorgular.Hizmetler),
                 // BeginInvoke: basılan düğme işini bitirsin, ekran ondan sonra değişsin
