@@ -13,7 +13,7 @@ namespace GuzellikMerkezi
         private static readonly CultureInfo Turkce = new CultureInfo("tr-TR");
         private static readonly string[] ParaSutunlari = { "Fiyat", "Toplam Ücret", "Ödenen", "Kalan Borç" };
 
-        public ListeEkrani(string baslik, string sorgu)
+        public ListeEkrani(string baslik, string sorgu, bool aramaGoster = true)
         {
             var tablo = new GridControl { Dock = DockStyle.Fill };
             var gorunum = new GridView(tablo);
@@ -21,7 +21,8 @@ namespace GuzellikMerkezi
 
             gorunum.OptionsBehavior.Editable = false;
             gorunum.OptionsView.ShowGroupPanel = false;
-            gorunum.OptionsFind.AlwaysVisible = true;
+            gorunum.OptionsFind.AlwaysVisible = aramaGoster;
+            gorunum.OptionsFind.ShowFindButton = false;
             gorunum.OptionsFind.FindNullPrompt = "Ara...";
 
             // Kayıt değişmez, sadece ekrandaki görünüşü değişir

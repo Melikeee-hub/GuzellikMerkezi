@@ -61,6 +61,21 @@ namespace GuzellikMerkezi
             return komut.ExecuteNonQuery();
         }
 
+        // Birbirine bağlı komutları birlikte çalıştırır: biri hata verirse hiçbiri kaydedilmez.
+        public static void TopluCalistir(IEnumerable<(string Sql, (string Ad, object? Deger)[] Parametreler)> komutlar)
+        {
+            using var baglanti = new SqliteConnection(BaglantiMetni);
+            baglanti.Open();
+            using var islem = baglanti.BeginTransaction();
+            foreach (var (sql, parametreler) in komutlar)
+            {
+                using var komut = KomutHazirla(sql, baglanti, parametreler);
+                komut.Transaction = islem;
+                komut.ExecuteNonQuery();
+            }
+            islem.Commit();
+        }
+
         // Tek bir değer getirir (örneğin bir sayı veya toplam).
         public static object? TekDeger(string sql, params (string Ad, object? Deger)[] parametreler)
         {
