@@ -15,13 +15,14 @@ namespace GuzellikMerkezi
         private readonly TextEdit soyad = new TextEdit();
         private readonly TextEdit telefon = new TextEdit();
         private readonly LookUpEdit hizmet = new LookUpEdit();
+        private readonly ComboBoxEdit taksit = new ComboBoxEdit();
         private readonly DateEdit tarih = new DateEdit();
         private readonly ComboBoxEdit saat = new ComboBoxEdit();
 
         public RandevuFormu()
         {
             Text = "Yeni Randevu";
-            ClientSize = new Size(520, 500);
+            ClientSize = new Size(560, 530);
             StartPosition = FormStartPosition.CenterParent;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
@@ -37,6 +38,10 @@ namespace GuzellikMerkezi
                 saat.Properties.Items.Add($"{dakika / 60:00}:{dakika % 60:00}");
             saat.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
 
+            for (int i = 1; i <= 12; i++) taksit.Properties.Items.Add(i);
+            taksit.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
+            taksit.EditValue = 1;
+
             var satirlar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Padding = new Padding(16) };
             satirlar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 110F));
             satirlar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
@@ -47,6 +52,7 @@ namespace GuzellikMerkezi
             SatirEkle(satirlar, "Soyad", soyad);
             SatirEkle(satirlar, "Telefon", telefon);
             SatirEkle(satirlar, "Hizmet", hizmet);
+            SatirEkle(satirlar, "Taksit sayısı", taksit);
             SatirEkle(satirlar, "Tarih", tarih);
             SatirEkle(satirlar, "Saat", saat);
 
@@ -59,6 +65,11 @@ namespace GuzellikMerkezi
             yeniMusteri.CheckedChanged += (gonderen, e) => { AlanlariAyarla(); HizmetleriYukle(); };
             musteri.EditValueChanged += (gonderen, e) => HizmetleriYukle();
 
+            // Taksit sadece yeni satışta seçilir; paketinden gelen zaten taksitini belirlemiştir
+            hizmet.EditValueChanged += (gonderen, e) =>
+                taksit.Enabled = hizmet.EditValue is string secim && secim[0] == 'H';
+
+            taksit.Enabled = false;
             AlanlariAyarla();
             HizmetleriYukle();
         }
@@ -121,7 +132,8 @@ namespace GuzellikMerkezi
                     { ("$ad", yeniAd), ("$soyad", yeniSoyad), ("$telefon", yeniTelefon) }));
             if (yeniSatis)
                 komutlar.Add((Sorgular.PaketEkle, new (string, object?)[]
-                    { ("$musteri", yeniMusteri.Checked ? null : musteri.EditValue), ("$hizmet", numara) }));
+                    { ("$musteri", yeniMusteri.Checked ? null : musteri.EditValue), ("$hizmet", numara),
+                      ("$taksit", Convert.ToInt32(taksit.EditValue)) }));
             komutlar.Add((Sorgular.SeansEkle, new (string, object?)[]
                 { ("$paket", yeniSatis ? null : numara), ("$tarih", zaman.ToString("yyyy-MM-dd")),
                   ("$saat", $"{zaman.Hour:00}:{zaman.Minute:00}"), ("$durum", durum) }));

@@ -1,10 +1,9 @@
 ﻿using System.ComponentModel;
-using System.Data;
 using DevExpress.XtraEditors;
 
 namespace GuzellikMerkezi
 {
-    // Açılış ekranı: altı büyük düğme. Düğmeye basınca ilgili ekran açılır.
+    // Açılış ekranı: beş büyük düğme. Düğmeye basınca ilgili ekran açılır.
     [DesignerCategory("Code")]
     public class AnaSayfa : XtraUserControl
     {
@@ -13,9 +12,6 @@ namespace GuzellikMerkezi
         public AnaSayfa(Action<string> ekranAc)
         {
             this.ekranAc = ekranAc;
-
-            // AnaEkran görünümü tek satır döndürür: özet değerler
-            DataRow ozet = Veritabani.Listele("SELECT * FROM AnaEkran").Rows[0];
 
             // 3 sütun x 2 satır; pencere büyüyünce düğmeler de büyür
             var izgara = new TableLayoutPanel
@@ -36,8 +32,9 @@ namespace GuzellikMerkezi
             izgara.Controls.Add(Dugme("Seanslar", "Seanslar", Tema.Lila, '\uE787'), 1, 0);
             izgara.Controls.Add(Dugme("Ödemeler", "Ödemeler", Tema.Yesil, '\uE8C7'), 2, 0);
             izgara.Controls.Add(Dugme("Hizmetler", "Hizmetler", Tema.Sari, '\uE734'), 0, 1);
-            izgara.Controls.Add(Dugme($"Bugün: {ozet["BugunkuSeans"]} seans", "Bugünkü Seanslar", Tema.Mavi, '\uE823'), 1, 1);
-            izgara.Controls.Add(Dugme("Yeni Randevu", "Yeni Randevu", Tema.Pembe, '\uE710'), 2, 1);
+            var randevu = Dugme("Yeni Randevu", "Yeni Randevu", Tema.Pembe, '\uE710');
+            izgara.Controls.Add(randevu, 1, 1);
+            izgara.SetColumnSpan(randevu, 2);
 
             var baslik = new LabelControl
             {

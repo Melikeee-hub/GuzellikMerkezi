@@ -13,7 +13,7 @@ namespace GuzellikMerkezi
         {
             InitializeComponent();
             Text = "Güzellik Merkezi";
-            ClientSize = new Size(1100, 650);
+            ClientSize = new Size(1200, 720);
             StartPosition = FormStartPosition.CenterScreen;
 
             // Vurgu rengi (seçili satır, arama kutusu gibi yerler)
@@ -48,10 +48,9 @@ namespace GuzellikMerkezi
 
             Control ekran = ad switch
             {
-                "Müşteriler" => new ListeEkrani("Müşteriler", Sorgular.Musteriler),
+                "Müşteriler" => new MusteriEkrani(),
                 "Seanslar" => new ListeEkrani("Seanslar", Sorgular.Seanslar),
-                "Bugünkü Seanslar" => new ListeEkrani("Bugünkü Seanslar", Sorgular.BugunkuSeanslar),
-                "Ödemeler" => new ListeEkrani($"Ödemeler - Toplam alacak: {ToplamAlacak()} TL", Sorgular.Odemeler),
+                "Ödemeler" => new OdemeEkrani(),
                 "Hizmetler" => new ListeEkrani("Hizmetler", Sorgular.Hizmetler),
                 // BeginInvoke: basılan düğme işini bitirsin, ekran ondan sonra değişsin
                 _ => new AnaSayfa(secilen => BeginInvoke(() => EkranAc(secilen)))
@@ -65,9 +64,5 @@ namespace GuzellikMerkezi
 
             icerik.Controls.Add(ekran);
         }
-
-        private static string ToplamAlacak() =>
-            Convert.ToDouble(Veritabani.TekDeger("SELECT ToplamAlacak FROM AnaEkran"))
-                .ToString("N2", new System.Globalization.CultureInfo("tr-TR"));
     }
 }

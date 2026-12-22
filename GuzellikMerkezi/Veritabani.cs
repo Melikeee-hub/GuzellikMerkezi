@@ -13,22 +13,19 @@ namespace GuzellikMerkezi
         private static readonly string BaglantiMetni =
             new SqliteConnectionStringBuilder { DataSource = DosyaYolu, ForeignKeys = true }.ToString();
 
+        private static readonly (string Ad, object? Deger)[] Bos = Array.Empty<(string, object?)>();
+
         // Program açılırken çağrılır. Tablolar yoksa SQL dosyasını çalıştırıp oluşturur.
         public static void Hazirla()
         {
             long tabloVarMi = Convert.ToInt64(TekDeger(
                 "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'Musteriler'"));
-            if (tabloVarMi > 0) return;
+            if (tabloVarMi == 0)
+                TopluCalistir(new[] { (File.ReadAllText(Path.Combine(Klasor, "guzellik_merkezi.sql")), Bos) });
 
-            string sql = File.ReadAllText(Path.Combine(Klasor, "guzellik_merkezi.sql"));
-
-            using var baglanti = new SqliteConnection(BaglantiMetni);
-            baglanti.Open();
-            // Transaction: bir komut hata verirse hiçbiri kaydedilmez, yarım veritabanı kalmaz.
-            using var islem = baglanti.BeginTransaction();
-            using var komut = new SqliteCommand(sql, baglanti, islem);
-            komut.ExecuteNonQuery();
-            islem.Commit();
+            // user_version: veritabanının sürüm numarası. Yeni hizmetler sadece bir kez eklenir.
+            if (Convert.ToInt64(TekDeger("PRAGMA user_version")) < 1)
+                TopluCalistir(new[] { (Sorgular.HizmetleriEkle, Bos), ("PRAGMA user_version = 1", Bos) });
         }
 
         // SELECT sorgusu çalıştırır, sonucu tablo olarak verir (listeler için).

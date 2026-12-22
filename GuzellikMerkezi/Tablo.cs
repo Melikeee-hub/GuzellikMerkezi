@@ -1,0 +1,50 @@
+﻿using System.Data;
+using System.Globalization;
+using DevExpress.XtraGrid;
+using DevExpress.XtraGrid.Views.Grid;
+
+namespace GuzellikMerkezi
+{
+    // Uygulamadaki bütün DevExpress tabloları buradan aynı ayarlarla üretilir.
+    public static class Tablo
+    {
+        public static readonly CultureInfo Turkce = new CultureInfo("tr-TR");
+        private static readonly string[] ParaSutunlari =
+            { "Fiyat", "Toplam Ücret", "Ödeyeceği Tutar" };
+
+        public static (GridControl Kontrol, GridView Gorunum) Olustur(bool aramaGoster)
+        {
+            var kontrol = new GridControl { Dock = DockStyle.Fill };
+            var gorunum = new GridView(kontrol);
+            kontrol.MainView = gorunum;
+
+            gorunum.OptionsBehavior.Editable = false;
+            gorunum.OptionsView.ShowGroupPanel = false;
+            gorunum.OptionsFind.AlwaysVisible = aramaGoster;
+            gorunum.OptionsFind.ShowFindButton = false;
+            gorunum.OptionsFind.FindNullPrompt = "Ara...";
+
+            // Kayıt değişmez, sadece ekrandaki görünüşü değişir
+            gorunum.CustomColumnDisplayText += (gonderen, e) =>
+            {
+                if (e.Value is string metin && DateTime.TryParseExact(metin, "yyyy-MM-dd",
+                        CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime tarih))
+                    e.DisplayText = tarih.ToString("dd.MM.yyyy");
+                else if (e.Value is double tutar && ParaSutunlari.Contains(e.Column.FieldName))
+                    e.DisplayText = Para(tutar);
+            };
+            return (kontrol, gorunum);
+        }
+
+        public static string Para(double tutar) => tutar.ToString("N2", Turkce) + " TL";
+
+        // Kayıt numarası sütunlarını (MusteriId gibi) ekranda gizler; kod yine okuyabilir.
+        public static DataTable NumaralariGizle(DataTable veri)
+        {
+            foreach (DataColumn sutun in veri.Columns)
+                if (sutun.ColumnName.EndsWith("Id"))
+                    sutun.ColumnMapping = MappingType.Hidden;
+            return veri;
+        }
+    }
+}
