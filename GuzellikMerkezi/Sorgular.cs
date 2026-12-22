@@ -17,19 +17,20 @@
             FROM Hizmetler
             ORDER BY HizmetAdi";
 
-        // Ödeyeceği Tutar: sıradaki taksit. Son taksitse kalan borcun tamamı.
+        // Ödeyeceği Tutar: randevu ayına kadar birikmiş taksitler - şimdiye kadar ödediği.
+        // Sira: randevu ayı, satıştan itibaren kaçıncı taksit ayı? (satış ayı = 1)
         public const string Seanslar = @"
-            SELECT s.Tarih, s.Saat, o.Musteri AS [Müşteri], o.HizmetAdi AS [Ne İçin Geliyor],
-                   CAST(CASE
-                       WHEN o.KalanBorc <= 0 THEN 0
-                       WHEN CAST((o.Odenen + 0.001) / o.Taksit AS INTEGER) + 1 >= o.TaksitSayisi THEN o.KalanBorc
-                       ELSE ROUND((CAST((o.Odenen + 0.001) / o.Taksit AS INTEGER) + 1) * o.Taksit - o.Odenen, 2)
-                   END AS REAL) AS [Ödeyeceği Tutar],
-                   s.Durum
-            FROM Seanslar s
-            JOIN (SELECT *, ROUND(ToplamUcret * 1.0 / TaksitSayisi, 2) AS Taksit FROM PaketOzeti) o
-                 ON o.PaketId = s.PaketId
-            ORDER BY s.Tarih DESC, s.Saat";
+            SELECT Tarih, Saat, Musteri AS [Müşteri], HizmetAdi AS [Ne İçin Geliyor],
+                   CAST(MAX(0, ROUND(CASE WHEN Sira >= TaksitSayisi THEN ToplamUcret
+                                          ELSE Sira * ROUND(ToplamUcret * 1.0 / TaksitSayisi, 2)
+                                     END - Odenen, 2)) AS REAL) AS [Ödeyeceği Tutar],
+                   Durum
+            FROM (SELECT s.Tarih, s.Saat, s.Durum, o.*,
+                         MAX(1, (strftime('%Y', s.Tarih) - strftime('%Y', o.SatisTarihi)) * 12
+                              + strftime('%m', s.Tarih) - strftime('%m', o.SatisTarihi) + 1) AS Sira
+                  FROM Seanslar s
+                  JOIN PaketOzeti o ON o.PaketId = s.PaketId)
+            ORDER BY Tarih DESC, Saat";
 
         // Adı Id ile biten sütunlar ekranda gizlenir, taksit hesabında kullanılır.
         public const string Odemeler = @"

@@ -7,7 +7,7 @@ using DevExpress.XtraGrid.Views.Grid;
 
 namespace GuzellikMerkezi
 {
-    // Her satır bir satış; her taksit ayrı bir kutu. Ödenen kutuda "Ödendi" yazar.
+    // Her satır bir satış, her taksit ayrı bir kutu. Yeşil: ödendi, sarı: eksik ödendi, turuncu: ödenmedi.
     [DesignerCategory("Code")]
     public class OdemeEkrani : XtraUserControl
     {
@@ -28,7 +28,7 @@ namespace GuzellikMerkezi
                 if (!e.Column.FieldName.EndsWith(TaksitSonu)) return;
                 string yazi = gorunum.GetRowCellValue(e.RowHandle, e.Column) as string ?? "";
                 if (yazi == "") return;
-                var renk = yazi.EndsWith("Ödendi") ? Tema.Yesil : Tema.Seftali;
+                var renk = yazi.EndsWith("Ödendi") ? Tema.Yesil : yazi.EndsWith("kaldı") ? Tema.Sari : Tema.Seftali;
                 e.Appearance.BackColor = renk.Zemin;
                 e.Appearance.ForeColor = renk.Yazi;
             };
@@ -78,35 +78,33 @@ namespace GuzellikMerkezi
             foreach (DataRow satis in satislar.Rows)
             {
                 decimal[] taksitler = Taksit.Bol(Convert.ToDecimal(satis["Toplam Ücret"]), Convert.ToInt32(satis["Taksit Sayısı"]));
-                int odenen = Taksit.OdenenSayisi(taksitler, Convert.ToDecimal(satis["OdenenId"]));
+                decimal odenen = Convert.ToDecimal(satis["OdenenId"]);
                 DateTime ilkAy = DateTime.ParseExact((string)satis["SatisId"], "yyyy-MM-dd", CultureInfo.InvariantCulture);
 
                 for (int i = 0; i < taksitler.Length; i++)
                 {
                     string ay = ilkAy.AddMonths(i).ToString("MMMM", Tablo.Turkce);
-                    satis[(i + 1) + TaksitSonu] = ay + ": " + (i < odenen ? "Ödendi" : Tablo.Para((double)taksitler[i]));
+                    decimal kalan = Taksit.Kalan(taksitler, odenen, i + 1);
+                    satis[(i + 1) + TaksitSonu] = ay + ": " + (kalan == 0 ? "Ödendi"
+                        : Tablo.Para((double)kalan) + (kalan < taksitler[i] ? " kaldı" : ""));
                 }
             }
             return Tablo.NumaralariGizle(satislar);
         }
 
+        // Tıklanan taksit için tutar sorar. Getirilen para eksik de olabilir, fazla da.
         private void TaksitOde(DataRow satis, int no)
         {
-            decimal[] taksitler = Taksit.Bol(Convert.ToDecimal(satis["Toplam Ücret"]), Convert.ToInt32(satis["Taksit Sayısı"]));
+            decimal toplam = Convert.ToDecimal(satis["Toplam Ücret"]);
             decimal odenen = Convert.ToDecimal(satis["OdenenId"]);
-            int sira = Taksit.OdenenSayisi(taksitler, odenen) + 1;
-            if (no != sira)
-            {
-                XtraMessageBox.Show(this, $"Önce {sira}. taksit ödenmeli.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
+            decimal[] taksitler = Taksit.Bol(toplam, Convert.ToInt32(satis["Taksit Sayısı"]));
 
-            decimal tutar = Taksit.Siradaki(taksitler, odenen);
-            if (XtraMessageBox.Show(this, $"{satis["Müşteri"]} {no}. taksiti ödedi mi?\nTutar: {Tablo.Para((double)tutar)}",
-                    "Ödeme", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            using var form = new OdemeFormu($"{satis["Müşteri"]}", $"{satis["Aldığı İşlem"]}",
+                Taksit.Borc(taksitler, odenen, no), toplam - odenen);
+            if (form.ShowDialog(this) != DialogResult.OK) return;
 
             Veritabani.Calistir("INSERT INTO Odemeler (PaketId, Tutar) VALUES ($paket, $tutar)",
-                ("$paket", satis["PaketId"]), ("$tutar", (double)tutar));
+                ("$paket", satis["PaketId"]), ("$tutar", (double)form.Tutar));
             tablo.DataSource = VeriHazirla();
         }
     }
