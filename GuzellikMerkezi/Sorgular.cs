@@ -51,14 +51,15 @@
             SELECT (SELECT COUNT(*) FROM Seanslar WHERE PaketId = $paket)
                  + (SELECT COUNT(*) FROM Odemeler WHERE PaketId = $paket)";
 
-        public const string SonOdeme = @"
-            SELECT OdemeId, Tarih, Tutar, TaksitNo FROM Odemeler
-            WHERE PaketId = $paket
-            ORDER BY OdemeId DESC LIMIT 1";
+        public const string TaksitGecmisi = @"
+            SELECT OdemeId, Tarih, CAST(Tutar AS REAL) AS [Tutar]
+            FROM Odemeler
+            WHERE PaketId = $paket AND TaksitNo = $no
+            ORDER BY OdemeId";
 
         // Adı Id ile biten sütunlar ekranda gizlenir, taksit hesabında kullanılır.
         public const string Odemeler = @"
-            SELECT PaketId, SatisTarihi AS SatisId, Odenen AS OdenenId,
+            SELECT PaketId, SatisTarihi AS SatisId,
                    Musteri AS [Müşteri], HizmetAdi AS [Aldığı İşlem],
                    CAST(ToplamUcret AS REAL) AS [Toplam Ücret], TaksitSayisi AS [Taksit Sayısı]
             FROM PaketOzeti

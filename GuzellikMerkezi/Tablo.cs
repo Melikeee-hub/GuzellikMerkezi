@@ -10,7 +10,7 @@ namespace GuzellikMerkezi
     {
         public static readonly CultureInfo Turkce = new CultureInfo("tr-TR");
         private static readonly string[] ParaSutunlari =
-            { "Fiyat", "Toplam Ücret", "Ödeyeceği Tutar" };
+            { "Fiyat", "Toplam Ücret", "Ödeyeceği Tutar", "Tutar" };
 
         public static (GridControl Kontrol, GridView Gorunum) Olustur(bool aramaGoster)
         {

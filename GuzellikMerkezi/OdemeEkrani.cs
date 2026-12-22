@@ -31,13 +31,12 @@ namespace GuzellikMerkezi
             {
                 if (e.Button != MouseButtons.Left || !e.Column.FieldName.EndsWith(TaksitSonu)) return;
                 DataRow? satir = gorunum.GetDataRow(e.RowHandle);
-                if (satir == null || satir[e.Column.FieldName] is not string yazi || yazi.EndsWith("Ödendi")) return;
+                if (satir == null || satir[e.Column.FieldName] is not string) return;
                 int no = int.Parse(e.Column.FieldName.Replace(TaksitSonu, ""));
                 // Tablo tıklamayı bitirsin, liste ondan sonra yenilensin
-                BeginInvoke(() => TaksitOde(satir, no));
+                BeginInvoke(() => TaksitAc(satir, no));
             };
 
-            DugmeEkle("Son Ödemeyi Geri Al", 170, SonOdemeyiGeriAl);
             tablo.DataSource = VeriHazirla();
         }
 
@@ -83,38 +82,12 @@ namespace GuzellikMerkezi
         private static decimal[] Taksitleri(DataRow satis) =>
             Taksit.Bol(Convert.ToDecimal(satis["Toplam Ücret"]), Convert.ToInt32(satis["Taksit Sayısı"]));
 
-        // Tıklanan taksit için tutar sorar. Eksik getirilirse kalanı aynı taksitte bekler.
-        private void TaksitOde(DataRow satis, int no)
+        // Taksit penceresini açar: ödeme girme ve yanlış ödemeyi silme orada yapılır.
+        private void TaksitAc(DataRow satis, int no)
         {
-            decimal odenen = Convert.ToDecimal(Veritabani.TekDeger(
-                "SELECT COALESCE(SUM(Tutar), 0) FROM Odemeler WHERE PaketId = $paket AND TaksitNo = $no",
-                ("$paket", satis["PaketId"]), ("$no", no)));
-            decimal taksitKalan = Taksitleri(satis)[no - 1] - odenen;
-            decimal toplamKalan = Convert.ToDecimal(satis["Toplam Ücret"]) - Convert.ToDecimal(satis["OdenenId"]);
-
-            using var form = new OdemeFormu($"{satis["Müşteri"]}", $"{satis["Aldığı İşlem"]} - {no}. taksit", taksitKalan, toplamKalan);
-            if (form.ShowDialog(this) != DialogResult.OK) return;
-
-            Veritabani.Calistir("INSERT INTO Odemeler (PaketId, Tutar, TaksitNo) VALUES ($paket, $tutar, $no)",
-                ("$paket", satis["PaketId"]), ("$tutar", (double)form.Tutar), ("$no", no));
-            Yenile();
-        }
-
-        // Yanlış girilen ödemeyi düzeltmek için: seçili satırın en son ödemesini siler.
-        private void SonOdemeyiGeriAl()
-        {
-            DataRow? satis = gorunum.GetFocusedDataRow();
-            if (satis == null) { Uyar("Önce listeden bir müşteri seçin."); return; }
-
-            DataTable son = Veritabani.Listele(Sorgular.SonOdeme, ("$paket", satis["PaketId"]));
-            if (son.Rows.Count == 0) { Uyar("Bu satışta alınmış ödeme yok."); return; }
-
-            DataRow odeme = son.Rows[0];
-            string tarih = DateTime.Parse((string)odeme["Tarih"]).ToString("dd.MM.yyyy");
-            if (!Onay($"{satis["Müşteri"]}\n{satis["Aldığı İşlem"]}\n\n{tarih} tarihli, {odeme["TaksitNo"]}. taksite ait "
-                    + $"{Tablo.Para(Convert.ToDouble(odeme["Tutar"]))} ödeme silinsin mi?")) return;
-
-            Veritabani.Calistir("DELETE FROM Odemeler WHERE OdemeId = $odeme", ("$odeme", odeme["OdemeId"]));
+            using var form = new OdemeFormu(satis["PaketId"], no, $"{satis["Müşteri"]}",
+                $"{satis["Aldığı İşlem"]}", Taksitleri(satis)[no - 1]);
+            form.ShowDialog(this);
             Yenile();
         }
 
