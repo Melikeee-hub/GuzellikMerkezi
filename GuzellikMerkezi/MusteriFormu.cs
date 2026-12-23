@@ -32,21 +32,21 @@ namespace GuzellikMerkezi
             var satirlar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Padding = new Padding(16) };
             satirlar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 110F));
             satirlar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            SatirEkle(satirlar, "Ad", ad);
-            SatirEkle(satirlar, "Soyad", soyad);
-            SatirEkle(satirlar, "Telefon", telefon);
+            Tablo.SatirEkle(satirlar, "Ad", ad);
+            Tablo.SatirEkle(satirlar, "Soyad", soyad);
+            Tablo.SatirEkle(satirlar, "Telefon", telefon);
             if (musteriId == 0)
             {
                 IslemAlanlariniHazirla();
-                SatirEkle(satirlar, "Alacağı işlem", islem);
-                SatirEkle(satirlar, "Toplam tutar", tutar);
-                SatirEkle(satirlar, "Taksit sayısı", taksit);
+                Tablo.SatirEkle(satirlar, "Alacağı işlem", islem);
+                Tablo.SatirEkle(satirlar, "Toplam tutar", tutar);
+                Tablo.SatirEkle(satirlar, "Taksit sayısı", taksit);
             }
-            SatirEkle(satirlar, "Not", notlar);
+            Tablo.SatirEkle(satirlar, "Not", notlar);
 
             var kaydet = new SimpleButton { Text = "Kaydet" };
             kaydet.Click += (gonderen, e) => Kaydet();
-            SatirEkle(satirlar, "", kaydet);
+            Tablo.SatirEkle(satirlar, "", kaydet);
             Controls.Add(satirlar);
             AcceptButton = kaydet; // Enter tuşu da kaydeder
 
@@ -117,15 +117,6 @@ namespace GuzellikMerkezi
                     + "WHERE MusteriId = $musteri", bilgiler.ToArray());
             }
             DialogResult = DialogResult.OK;
-        }
-
-        private static void SatirEkle(TableLayoutPanel satirlar, string etiket, Control alan)
-        {
-            int satir = satirlar.RowCount++;
-            satirlar.RowStyles.Add(new RowStyle(SizeType.Absolute, 44F));
-            alan.Dock = DockStyle.Fill;
-            satirlar.Controls.Add(new LabelControl { Text = etiket, Anchor = AnchorStyles.Left }, 0, satir);
-            satirlar.Controls.Add(alan, 1, satir);
         }
     }
 }

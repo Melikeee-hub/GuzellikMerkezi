@@ -7,7 +7,7 @@ using DevExpress.XtraGrid.Views.Grid;
 
 namespace GuzellikMerkezi
 {
-    // Uygulamadaki bütün DevExpress tabloları buradan aynı ayarlarla üretilir.
+    // Ortak ekran parçaları: tablolar, açılır listeler ve pencere satırları buradan aynı ayarlarla üretilir.
     public static class Tablo
     {
         public static readonly CultureInfo Turkce = new CultureInfo("tr-TR");
@@ -47,6 +47,16 @@ namespace GuzellikMerkezi
             liste.Properties.ShowHeader = false;
             liste.Properties.ShowFooter = false;
             liste.Properties.NullText = bosYazi;
+        }
+
+        // Pencerelerde "etiket: alan" satırı ekler.
+        public static void SatirEkle(TableLayoutPanel satirlar, string etiket, Control alan)
+        {
+            int satir = satirlar.RowCount++;
+            satirlar.RowStyles.Add(new RowStyle(SizeType.Absolute, 44F));
+            alan.Dock = DockStyle.Fill;
+            satirlar.Controls.Add(new LabelControl { Text = etiket, Anchor = AnchorStyles.Left }, 0, satir);
+            satirlar.Controls.Add(alan, 1, satir);
         }
 
         public static string Para(double tutar) => tutar.ToString("N2", Turkce) + " TL";

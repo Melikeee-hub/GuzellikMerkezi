@@ -30,7 +30,7 @@
                    (SELECT COALESCE(SUM(KalanBorc), 0) FROM PaketOzeti WHERE MusteriId = $musteri) AS Borc";
 
         public const string Hizmetler = @"
-            SELECT HizmetAdi AS [Hizmet], SeansSayisi AS [Seans Sayısı], CAST(Fiyat AS REAL) AS [Fiyat]
+            SELECT HizmetId, HizmetAdi AS [Hizmet], SeansSayisi AS [Seans Sayısı], CAST(Fiyat AS REAL) AS [Fiyat]
             FROM Hizmetler
             ORDER BY HizmetAdi";
 

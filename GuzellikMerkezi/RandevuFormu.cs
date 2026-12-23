@@ -45,20 +45,20 @@ namespace GuzellikMerkezi
             var satirlar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Padding = new Padding(16) };
             satirlar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 110F));
             satirlar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            SatirEkle(satirlar, "", simdiGeldi);
-            SatirEkle(satirlar, "", yeniMusteri);
-            SatirEkle(satirlar, "Müşteri", musteri);
-            SatirEkle(satirlar, "Ad", ad);
-            SatirEkle(satirlar, "Soyad", soyad);
-            SatirEkle(satirlar, "Telefon", telefon);
-            SatirEkle(satirlar, "Hizmet", hizmet);
-            SatirEkle(satirlar, "Taksit sayısı", taksit);
-            SatirEkle(satirlar, "Tarih", tarih);
-            SatirEkle(satirlar, "Saat", saat);
+            Tablo.SatirEkle(satirlar, "", simdiGeldi);
+            Tablo.SatirEkle(satirlar, "", yeniMusteri);
+            Tablo.SatirEkle(satirlar, "Müşteri", musteri);
+            Tablo.SatirEkle(satirlar, "Ad", ad);
+            Tablo.SatirEkle(satirlar, "Soyad", soyad);
+            Tablo.SatirEkle(satirlar, "Telefon", telefon);
+            Tablo.SatirEkle(satirlar, "Hizmet", hizmet);
+            Tablo.SatirEkle(satirlar, "Taksit sayısı", taksit);
+            Tablo.SatirEkle(satirlar, "Tarih", tarih);
+            Tablo.SatirEkle(satirlar, "Saat", saat);
 
             var kaydet = new SimpleButton { Text = "Kaydet", Height = 38 };
             kaydet.Click += (gonderen, e) => Kaydet();
-            SatirEkle(satirlar, "", kaydet);
+            Tablo.SatirEkle(satirlar, "", kaydet);
             Controls.Add(satirlar);
 
             simdiGeldi.CheckedChanged += (gonderen, e) => AlanlariAyarla();
@@ -143,14 +143,5 @@ namespace GuzellikMerkezi
 
         private void Uyar(string mesaj) =>
             XtraMessageBox.Show(this, mesaj, "Eksik veya hatalı bilgi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-
-        private static void SatirEkle(TableLayoutPanel satirlar, string etiket, Control alan)
-        {
-            int satir = satirlar.RowCount++;
-            satirlar.RowStyles.Add(new RowStyle(SizeType.Absolute, 44F));
-            alan.Dock = DockStyle.Fill;
-            satirlar.Controls.Add(new LabelControl { Text = etiket, Anchor = AnchorStyles.Left }, 0, satir);
-            satirlar.Controls.Add(alan, 1, satir);
-        }
     }
 }

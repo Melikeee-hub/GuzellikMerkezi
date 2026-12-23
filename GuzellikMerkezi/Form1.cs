@@ -51,7 +51,7 @@ namespace GuzellikMerkezi
                 "Müşteriler" => new MusteriEkrani(),
                 "Seanslar" => new SeansEkrani(),
                 "Ödemeler" => new OdemeEkrani(),
-                "Hizmetler" => new ListeEkrani("Hizmetler", Sorgular.Hizmetler),
+                "Hizmetler" => new HizmetEkrani(),
                 // BeginInvoke: basılan düğme işini bitirsin, ekran ondan sonra değişsin
                 _ => new AnaSayfa(secilen => BeginInvoke(() => EkranAc(secilen)))
             };
