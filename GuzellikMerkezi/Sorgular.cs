@@ -106,50 +106,64 @@
                 ('Manikür', 1, 300),
                 ('Pedikür', 1, 400);";
 
-        // --- Randevu penceresi ---
+        // --- Randevu ve satış pencereleri ---
 
         public const string MusteriSecimi = @"
             SELECT MusteriId AS Anahtar, Ad || ' ' || Soyad || ' - ' || Telefon AS Aciklama
             FROM Musteriler
             ORDER BY Ad, Soyad";
 
-        // Önce müşterinin boş seansı olan paketleri, sonra yeni satılabilecek hizmetler.
-        // Bekleyen randevular da düşülür, yoksa paketteki seanstan fazla randevu verilebilirdi.
-        public const string HizmetSecimi = @"
-            SELECT 'P' || PaketId AS Anahtar,
-                   HizmetAdi || ' - paketinden (' || Bos || ' seans boş)' AS Aciklama
-            FROM (SELECT o.PaketId, o.MusteriId, o.HizmetAdi,
-                         o.KalanSeans - (SELECT COUNT(*) FROM Seanslar s
-                                         WHERE s.PaketId = o.PaketId AND s.Durum = 'Bekliyor') AS Bos
-                  FROM PaketOzeti o)
-            WHERE MusteriId = $musteri AND Bos > 0
-            UNION ALL
-            SELECT 'H' || HizmetId,
-                   HizmetAdi || ' - yeni satış (' || SeansSayisi || ' seans, ' || Fiyat || ' TL)'
-            FROM Hizmetler";
+        // Kacinci: aynı paketin daha önceki seansları + 1. Gelmediği günler sayılmaz.
+        public const string GununRandevulari = @"
+            SELECT s.SeansId, s.Saat, s.Durum, o.Musteri, o.HizmetAdi, o.ToplamSeans,
+                   1 + (SELECT COUNT(*) FROM Seanslar x
+                        WHERE x.PaketId = s.PaketId AND x.Durum <> 'Gelmedi'
+                          AND x.Tarih || x.Saat < s.Tarih || s.Saat) AS Kacinci
+            FROM Seanslar s
+            JOIN PaketOzeti o ON o.PaketId = s.PaketId
+            WHERE s.Tarih = $gun
+            ORDER BY s.Saat, s.SeansId";
 
-        // last_insert_rowid(): bir önceki komutta eklenen kaydın numarası
-        public const string MusteriEkle =
-            "INSERT INTO Musteriler (Ad, Soyad, Telefon) VALUES ($ad, $soyad, $telefon)";
+        public const string SeansBilgisi = @"
+            SELECT s.PaketId, s.Tarih, s.Saat, s.Durum, o.Musteri, o.HizmetAdi, o.KalanSeans
+            FROM Seanslar s
+            JOIN PaketOzeti o ON o.PaketId = s.PaketId
+            WHERE s.SeansId = $seans";
 
+        public const string PaketSecimi = @"
+            SELECT PaketId AS Anahtar, HizmetAdi || ' (' || KalanSeans || ' seans kaldı)' AS Aciklama
+            FROM PaketOzeti
+            WHERE MusteriId = $musteri AND KalanSeans > 0
+            ORDER BY PaketId";
+
+        // Kalan seanslardan bekleyen randevular da düşülür, yoksa fazla randevu verilebilirdi.
+        public const string BosSeans = @"
+            SELECT KalanSeans - (SELECT COUNT(*) FROM Seanslar WHERE PaketId = $paket AND Durum = 'Bekliyor')
+            FROM PaketOzeti
+            WHERE PaketId = $paket";
+
+        public const string SaatDoluMu = @"
+            SELECT o.Musteri
+            FROM Seanslar s
+            JOIN PaketOzeti o ON o.PaketId = s.PaketId
+            WHERE s.Tarih = $tarih AND s.Saat = $saat AND s.Durum = 'Bekliyor' AND s.SeansId <> $seans
+            LIMIT 1";
+
+        // Günü geçtiği hâlde gelmeyenler kendiliğinden Gelmedi olur.
+        public const string GelmeyenleriIsaretle = @"
+            UPDATE Seanslar SET Durum = 'Gelmedi'
+            WHERE Durum = 'Bekliyor' AND Tarih < date('now','localtime')";
+
+        // Tutarı kullanıcı girer (indirim yapılmış olabilir).
+        // last_insert_rowid(): aynı anda eklenen yeni müşterinin numarası
         public const string PaketEkle = @"
             INSERT INTO Paketler (MusteriId, HizmetId, ToplamSeans, ToplamUcret, TaksitSayisi)
-            SELECT COALESCE($musteri, last_insert_rowid()), HizmetId, SeansSayisi, Fiyat, $taksit
-            FROM Hizmetler WHERE HizmetId = $hizmet";
-
-        // Müşteri eklerken: tutarı kullanıcı girer (indirim yapılmış olabilir).
-        public const string PaketEkleTutarla = @"
-            INSERT INTO Paketler (MusteriId, HizmetId, ToplamSeans, ToplamUcret, TaksitSayisi)
-            SELECT last_insert_rowid(), HizmetId, SeansSayisi, $tutar, $taksit
+            SELECT COALESCE($musteri, last_insert_rowid()), HizmetId, SeansSayisi, $tutar, $taksit
             FROM Hizmetler WHERE HizmetId = $hizmet";
 
         public const string IslemSecimi = @"
             SELECT HizmetId AS Anahtar, HizmetAdi || ' (' || SeansSayisi || ' seans)' AS Aciklama
             FROM Hizmetler
             ORDER BY HizmetAdi";
-
-        public const string SeansEkle = @"
-            INSERT INTO Seanslar (PaketId, Tarih, Saat, Durum)
-            VALUES (COALESCE($paket, last_insert_rowid()), $tarih, $saat, $durum)";
     }
 }

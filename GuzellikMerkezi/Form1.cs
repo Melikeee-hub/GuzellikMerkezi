@@ -38,17 +38,12 @@ namespace GuzellikMerkezi
         // İstenen ekranı pencereye yerleştirir.
         private void EkranAc(string ad)
         {
-            // Randevu ayrı bir pencerede girilir; kaydedilince seans listesi açılır
-            if (ad == "Yeni Randevu")
-            {
-                using var form = new RandevuFormu();
-                if (form.ShowDialog(this) != DialogResult.OK) return;
-                ad = "Seanslar";
-            }
+            Veritabani.Calistir(Sorgular.GelmeyenleriIsaretle);
 
             Control ekran = ad switch
             {
                 "Müşteriler" => new MusteriEkrani(),
+                "Randevu" => new RandevuEkrani(),
                 "Seanslar" => new SeansEkrani(),
                 "Ödemeler" => new OdemeEkrani(),
                 "Hizmetler" => new HizmetEkrani(),

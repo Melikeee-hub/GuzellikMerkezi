@@ -1,7 +1,6 @@
 ﻿using System.ComponentModel;
 using System.Data;
 using DevExpress.XtraEditors;
-using DevExpress.XtraEditors.Controls;
 
 namespace GuzellikMerkezi
 {
@@ -14,10 +13,7 @@ namespace GuzellikMerkezi
         private readonly TextEdit soyad = new TextEdit();
         private readonly TextEdit telefon = new TextEdit();
         private readonly TextEdit notlar = new TextEdit();
-        // Bu üçü sadece yeni kayıtta görünür
-        private readonly LookUpEdit islem = new LookUpEdit();
-        private readonly SpinEdit tutar = new SpinEdit();
-        private readonly ComboBoxEdit taksit = new ComboBoxEdit();
+        private readonly SatisAlanlari? satis; // sadece yeni kayıtta var
 
         public MusteriFormu(long musteriId = 0)
         {
@@ -35,13 +31,7 @@ namespace GuzellikMerkezi
             Tablo.SatirEkle(satirlar, "Ad", ad);
             Tablo.SatirEkle(satirlar, "Soyad", soyad);
             Tablo.SatirEkle(satirlar, "Telefon", telefon);
-            if (musteriId == 0)
-            {
-                IslemAlanlariniHazirla();
-                Tablo.SatirEkle(satirlar, "Alacağı işlem", islem);
-                Tablo.SatirEkle(satirlar, "Toplam tutar", tutar);
-                Tablo.SatirEkle(satirlar, "Taksit sayısı", taksit);
-            }
+            if (musteriId == 0) satis = new SatisAlanlari(satirlar);
             Tablo.SatirEkle(satirlar, "Not", notlar);
 
             var kaydet = new SimpleButton { Text = "Kaydet" };
@@ -51,19 +41,6 @@ namespace GuzellikMerkezi
             AcceptButton = kaydet; // Enter tuşu da kaydeder
 
             if (musteriId != 0) BilgileriDoldur();
-        }
-
-        private void IslemAlanlariniHazirla()
-        {
-            Tablo.SecimListesiYap(islem, "İşlem seçin");
-            islem.Properties.DataSource = Veritabani.Listele(Sorgular.IslemSecimi);
-            // İşlem seçilince liste fiyatı gelir; indirim yapıldıysa üstüne yazılır
-            islem.EditValueChanged += (gonderen, e) => tutar.Value = Convert.ToDecimal(Veritabani.TekDeger(
-                "SELECT Fiyat FROM Hizmetler WHERE HizmetId = $hizmet", ("$hizmet", islem.EditValue)) ?? 0);
-
-            for (int i = 1; i <= 12; i++) taksit.Properties.Items.Add(i);
-            taksit.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
-            taksit.EditValue = 1;
         }
 
         private void BilgileriDoldur()
@@ -79,11 +56,7 @@ namespace GuzellikMerkezi
         private void Kaydet()
         {
             string? hata = MusteriBilgisi.HataBul(ad.Text, soyad.Text, telefon.Text, musteriId);
-            if (hata == null && musteriId == 0)
-            {
-                if (islem.EditValue is null or DBNull) hata = "Alacağı işlemi seçin.";
-                else if (tutar.Value <= 0) hata = "Toplam tutar 0'dan büyük olmalı.";
-            }
+            hata ??= satis?.HataBul();
             if (hata != null)
             {
                 XtraMessageBox.Show(this, hata, "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -96,18 +69,14 @@ namespace GuzellikMerkezi
                 ("$telefon", MusteriBilgisi.TelefonDuzelt(telefon.Text)),
                 ("$notlar", notlar.Text.Trim() == "" ? null : notlar.Text.Trim())
             };
-            if (musteriId == 0)
+            if (satis != null)
             {
                 // Müşteri ve satış birlikte kaydedilir: biri hata verirse ikisi de kaydedilmez
                 Veritabani.TopluCalistir(new[]
                 {
                     ("INSERT INTO Musteriler (Ad, Soyad, Telefon, Notlar) VALUES ($ad, $soyad, $telefon, $notlar)",
                         bilgiler.ToArray()),
-                    (Sorgular.PaketEkleTutarla, new (string, object?)[]
-                    {
-                        ("$hizmet", islem.EditValue), ("$tutar", (double)Math.Round(tutar.Value, 2)),
-                        ("$taksit", Convert.ToInt32(taksit.EditValue))
-                    })
+                    satis.Komut(null)
                 });
             }
             else

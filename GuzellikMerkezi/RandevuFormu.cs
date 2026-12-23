@@ -1,147 +1,116 @@
 ﻿using System.ComponentModel;
+using System.Data;
 using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.Controls;
 
 namespace GuzellikMerkezi
 {
-    // Telefonla alınan randevuyu veya randevusuz gelen müşteriyi kaydeden pencere.
+    // Randevu ekleme penceresi. Ertelemede müşteri belli olduğu için sadece gün ve saat sorar.
     [DesignerCategory("Code")]
     public class RandevuFormu : XtraForm
     {
-        private readonly CheckEdit simdiGeldi = new CheckEdit { Text = "Müşteri şu an burada (randevusuz geldi)" };
-        private readonly CheckEdit yeniMusteri = new CheckEdit { Text = "İlk kez geliyor (yeni müşteri)" };
         private readonly LookUpEdit musteri = new LookUpEdit();
-        private readonly TextEdit ad = new TextEdit();
-        private readonly TextEdit soyad = new TextEdit();
-        private readonly TextEdit telefon = new TextEdit();
-        private readonly LookUpEdit hizmet = new LookUpEdit();
-        private readonly ComboBoxEdit taksit = new ComboBoxEdit();
+        private readonly LookUpEdit islem = new LookUpEdit();
         private readonly DateEdit tarih = new DateEdit();
         private readonly ComboBoxEdit saat = new ComboBoxEdit();
+        private readonly long ertelenenSeans; // yeni randevuda 0
 
-        public RandevuFormu()
+        public DateTime Zaman { get; private set; }
+
+        // Yeni randevu
+        public RandevuFormu(DateTime gun) : this(0, "Randevu Ekle", gun) { }
+
+        // Erteleme
+        public RandevuFormu(long ertelenenSeans, string baslik) : this(ertelenenSeans, baslik, DateTime.Today) { }
+
+        private RandevuFormu(long ertelenenSeans, string baslik, DateTime gun)
         {
-            Text = "Yeni Randevu";
-            ClientSize = new Size(560, 530);
+            this.ertelenenSeans = ertelenenSeans;
+            bool yeni = ertelenenSeans == 0;
+            Text = baslik;
+            ClientSize = new Size(480, yeni ? 260 : 172);
             StartPosition = FormStartPosition.CenterParent;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;
 
-            Tablo.SecimListesiYap(musteri, "Müşteri seçin");
-            Tablo.SecimListesiYap(hizmet, "Hizmet seçin");
-            musteri.Properties.DataSource = Veritabani.Listele(Sorgular.MusteriSecimi);
-            tarih.DateTime = DateTime.Today;
-
+            tarih.DateTime = gun < DateTime.Today ? DateTime.Today : gun;
             // 09:00 - 19:30 arası yarım saatlik seçenekler
             for (int dakika = 9 * 60; dakika < 20 * 60; dakika += 30)
                 saat.Properties.Items.Add($"{dakika / 60:00}:{dakika % 60:00}");
             saat.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
 
-            for (int i = 1; i <= 12; i++) taksit.Properties.Items.Add(i);
-            taksit.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
-            taksit.EditValue = 1;
-
             var satirlar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Padding = new Padding(16) };
-            satirlar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 110F));
+            satirlar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 80F));
             satirlar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            Tablo.SatirEkle(satirlar, "", simdiGeldi);
-            Tablo.SatirEkle(satirlar, "", yeniMusteri);
-            Tablo.SatirEkle(satirlar, "Müşteri", musteri);
-            Tablo.SatirEkle(satirlar, "Ad", ad);
-            Tablo.SatirEkle(satirlar, "Soyad", soyad);
-            Tablo.SatirEkle(satirlar, "Telefon", telefon);
-            Tablo.SatirEkle(satirlar, "Hizmet", hizmet);
-            Tablo.SatirEkle(satirlar, "Taksit sayısı", taksit);
-            Tablo.SatirEkle(satirlar, "Tarih", tarih);
+            if (yeni)
+            {
+                Tablo.SecimListesiYap(musteri, "Müşteri seçin");
+                Tablo.SecimListesiYap(islem, "Önce müşteri seçin");
+                musteri.Properties.DataSource = Veritabani.Listele(Sorgular.MusteriSecimi);
+                musteri.EditValueChanged += (gonderen, e) => IslemleriYukle();
+                Tablo.SatirEkle(satirlar, "Müşteri", musteri);
+                Tablo.SatirEkle(satirlar, "İşlem", islem);
+            }
+            Tablo.SatirEkle(satirlar, "Gün", tarih);
             Tablo.SatirEkle(satirlar, "Saat", saat);
-
-            var kaydet = new SimpleButton { Text = "Kaydet", Height = 38 };
-            kaydet.Click += (gonderen, e) => Kaydet();
-            Tablo.SatirEkle(satirlar, "", kaydet);
+            Tablo.SatirEkle(satirlar, "", Dugme("Kaydet", Kaydet));
             Controls.Add(satirlar);
-
-            simdiGeldi.CheckedChanged += (gonderen, e) => AlanlariAyarla();
-            yeniMusteri.CheckedChanged += (gonderen, e) => { AlanlariAyarla(); HizmetleriYukle(); };
-            musteri.EditValueChanged += (gonderen, e) => HizmetleriYukle();
-
-            // Taksit sadece yeni satışta seçilir; paketinden gelen zaten taksitini belirlemiştir
-            hizmet.EditValueChanged += (gonderen, e) =>
-                taksit.Enabled = hizmet.EditValue is string secim && secim[0] == 'H';
-
-            taksit.Enabled = false;
-            AlanlariAyarla();
-            HizmetleriYukle();
         }
 
-        // İşaretli kutulara göre gereksiz alanları kapatır.
-        private void AlanlariAyarla()
+        // Seçilen müşterinin satın aldığı ve seansı kalan işlemler
+        private void IslemleriYukle()
         {
-            musteri.Enabled = !yeniMusteri.Checked;
-            ad.Enabled = soyad.Enabled = telefon.Enabled = yeniMusteri.Checked;
-            tarih.Enabled = saat.Enabled = !simdiGeldi.Checked;
-        }
-
-        // Müşterinin kalan paketleri + yeni satılabilecek hizmetler
-        private void HizmetleriYukle()
-        {
-            object? secili = yeniMusteri.Checked ? null : musteri.EditValue;
-            hizmet.EditValue = null;
-            hizmet.Properties.DataSource = Veritabani.Listele(Sorgular.HizmetSecimi, ("$musteri", secili));
+            DataTable liste = Veritabani.Listele(Sorgular.PaketSecimi, ("$musteri", musteri.EditValue));
+            islem.Properties.DataSource = liste;
+            islem.Properties.NullText = liste.Rows.Count == 0 ? "Kalan seansı yok" : "İşlem seçin";
+            islem.EditValue = liste.Rows.Count == 1 ? liste.Rows[0]["Anahtar"] : null; // tek işlem varsa seçili gelsin
         }
 
         private void Kaydet()
         {
-            string yeniAd = ad.Text.Trim(), yeniSoyad = soyad.Text.Trim(), yeniTelefon = telefon.Text.Trim();
+            bool yeni = ertelenenSeans == 0;
+            if (yeni && !SecimTamam()) return;
+            if (saat.Text == "") { Uyar("Saat seçin."); return; }
+            Zaman = tarih.DateTime.Date + TimeSpan.Parse(saat.Text);
+            // Bugünün geçmiş saati seçilebilir: habersiz gelen müşteri de böyle kaydedilir
+            if (Zaman.Date < DateTime.Today) { Uyar("Geçmiş bir güne randevu verilemez."); return; }
+            if (yeni && !BosSeansVar()) return;
 
-            if (yeniMusteri.Checked)
-            {
-                string? hata = MusteriBilgisi.HataBul(yeniAd, yeniSoyad, yeniTelefon, 0);
-                if (hata != null) { Uyar(hata); return; }
-                yeniTelefon = MusteriBilgisi.TelefonDuzelt(yeniTelefon)!;
-            }
-            else if (musteri.EditValue is null or DBNull) { Uyar("Müşteri seçin."); return; }
+            object? dolu = Veritabani.TekDeger(Sorgular.SaatDoluMu, ("$tarih", Zaman.ToString("yyyy-MM-dd")),
+                ("$saat", saat.Text), ("$seans", ertelenenSeans));
+            if (dolu is string kisi && !Onay($"Bu saatte {kisi} var. Yine de kaydedilsin mi?")) return;
 
-            if (hizmet.EditValue is not string secim) { Uyar("Hizmet seçin."); return; }
-
-            // Şu an geldiyse tarih ve saat otomatik, durum "Geldi"; değilse "Bekliyor"
-            DateTime zaman = DateTime.Now;
-            string durum = "Geldi";
-            if (!simdiGeldi.Checked)
-            {
-                if (saat.Text == "") { Uyar("Saat seçin."); return; }
-                zaman = tarih.DateTime.Date + TimeSpan.Parse(saat.Text);
-                if (zaman < DateTime.Now) { Uyar("Geçmiş bir zamana randevu verilemez."); return; }
-                durum = "Bekliyor";
-
-                long dolu = Convert.ToInt64(Veritabani.TekDeger(
-                    "SELECT COUNT(*) FROM Seanslar WHERE Tarih = $tarih AND Saat = $saat AND Durum = 'Bekliyor'",
-                    ("$tarih", zaman.ToString("yyyy-MM-dd")), ("$saat", saat.Text)));
-                if (dolu > 0 && XtraMessageBox.Show(this, "Bu saatte başka bir randevu var. Yine de kaydedilsin mi?",
-                        "Saat dolu", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
-            }
-
-            // Seçimin ilk harfi: P = var olan paket, H = yeni satılan hizmet. Devamı kayıt numarası.
-            bool yeniSatis = secim[0] == 'H';
-            long numara = long.Parse(secim.Substring(1));
-
-            var komutlar = new List<(string Sql, (string Ad, object? Deger)[] Parametreler)>();
-            if (yeniMusteri.Checked)
-                komutlar.Add((Sorgular.MusteriEkle, new (string, object?)[]
-                    { ("$ad", yeniAd), ("$soyad", yeniSoyad), ("$telefon", yeniTelefon) }));
-            if (yeniSatis)
-                komutlar.Add((Sorgular.PaketEkle, new (string, object?)[]
-                    { ("$musteri", yeniMusteri.Checked ? null : musteri.EditValue), ("$hizmet", numara),
-                      ("$taksit", Convert.ToInt32(taksit.EditValue)) }));
-            komutlar.Add((Sorgular.SeansEkle, new (string, object?)[]
-                { ("$paket", yeniSatis ? null : numara), ("$tarih", zaman.ToString("yyyy-MM-dd")),
-                  ("$saat", $"{zaman.Hour:00}:{zaman.Minute:00}"), ("$durum", durum) }));
-
-            Veritabani.TopluCalistir(komutlar);
+            if (yeni) SeansIslemleri.Ekle(islem.EditValue, Zaman);
             DialogResult = DialogResult.OK;
         }
 
+        private bool SecimTamam()
+        {
+            if (musteri.EditValue is null or DBNull) { Uyar("Müşteri seçin."); return false; }
+            if (islem.EditValue is null or DBNull)
+            { Uyar("İşlem seçin.\nKalan seansı yoksa Müşteriler ekranından İşlem Ekle'ye basın."); return false; }
+            return true;
+        }
+
+        private bool BosSeansVar()
+        {
+            if (Convert.ToInt64(Veritabani.TekDeger(Sorgular.BosSeans, ("$paket", islem.EditValue))) > 0) return true;
+            Uyar("Kalan bütün seansları için zaten randevu verilmiş.");
+            return false;
+        }
+
         private void Uyar(string mesaj) =>
-            XtraMessageBox.Show(this, mesaj, "Eksik veya hatalı bilgi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            XtraMessageBox.Show(this, mesaj, "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+
+        private bool Onay(string soru) =>
+            XtraMessageBox.Show(this, soru, "Onay", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
+
+        private static SimpleButton Dugme(string yazi, Action tiklaninca)
+        {
+            var dugme = new SimpleButton { Text = yazi };
+            dugme.Click += (gonderen, e) => tiklaninca();
+            return dugme;
+        }
     }
 }

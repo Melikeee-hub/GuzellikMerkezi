@@ -10,6 +10,7 @@ namespace GuzellikMerkezi
         public MusteriEkrani() : base("Müşteriler")
         {
             DugmeEkle("Müşteri Ekle", 120, () => FormAc(0));
+            DugmeEkle("İşlem Ekle", 110, IslemEkle);
             DugmeEkle("Düzenle", 100, Duzenle);
             DugmeEkle("Sil", 80, Sil);
             Yenile();
@@ -25,6 +26,15 @@ namespace GuzellikMerkezi
         private void FormAc(long musteriId)
         {
             using var form = new MusteriFormu(musteriId);
+            if (form.ShowDialog(this) == DialogResult.OK) Yenile();
+        }
+
+        // Kayıtlı müşteri yeni bir işlem satın alınca
+        private void IslemEkle()
+        {
+            DataRow? musteri = gorunum.GetFocusedDataRow();
+            if (musteri == null) { Uyar("Önce listeden bir müşteri seçin."); return; }
+            using var form = new SatisFormu(musteri["MusteriId"], $"{musteri["Müşteri"]}");
             if (form.ShowDialog(this) == DialogResult.OK) Yenile();
         }
 

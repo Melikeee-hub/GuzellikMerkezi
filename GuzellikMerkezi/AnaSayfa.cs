@@ -32,7 +32,7 @@ namespace GuzellikMerkezi
             izgara.Controls.Add(Dugme("Seanslar", "Seanslar", Tema.Lila, '\uE787'), 1, 0);
             izgara.Controls.Add(Dugme("Ödemeler", "Ödemeler", Tema.Yesil, '\uE8C7'), 2, 0);
             izgara.Controls.Add(Dugme("Hizmetler", "Hizmetler", Tema.Sari, '\uE734'), 0, 1);
-            var randevu = Dugme("Yeni Randevu", "Yeni Randevu", Tema.Pembe, '\uE710');
+            var randevu = Dugme("Randevu", "Randevu", Tema.Pembe, '\uE710');
             izgara.Controls.Add(randevu, 1, 1);
             izgara.SetColumnSpan(randevu, 2);
 
