@@ -12,7 +12,9 @@ namespace GuzellikMerkezi
         public Form1()
         {
             InitializeComponent();
-            Text = "Güzellik Merkezi";
+            Text = "Işıltı Güzellik Merkezi";
+            // Pencerenin köşesindeki ve görev çubuğundaki amblem
+            if (FotografPaneli.Oku("amblem.png") is Bitmap amblem) Icon = Icon.FromHandle(amblem.GetHicon());
             ClientSize = new Size(1200, 720);
             StartPosition = FormStartPosition.CenterScreen;
 
