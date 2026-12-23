@@ -36,7 +36,7 @@ namespace GuzellikMerkezi
             SatirEkle(sag, RenkliDugme("+ Randevu Ekle", Tema.Gul, RandevuEkle), 74F);
             SatirEkle(sag, seciliYazisi, 70F);
             SatirEkle(sag, RenkliDugme("Geldi", Tema.Yesil, () => Yap(SeansIslemleri.Geldi)), 58F);
-            SatirEkle(sag, RenkliDugme("Ertele", Tema.Sari, () => Yap(SeansIslemleri.Ertele)), 58F);
+            SatirEkle(sag, RenkliDugme("Düzenle", Tema.Sari, () => Yap(SeansIslemleri.Duzenle)), 58F);
             SatirEkle(sag, RenkliDugme("İptal Et", Tema.Seftali, () => Yap(SeansIslemleri.IptalEt)), 58F);
             sag.RowCount++;
             sag.RowStyles.Add(new RowStyle(SizeType.Percent, 100F)); // kalan boşluk altta dursun
@@ -83,6 +83,7 @@ namespace GuzellikMerkezi
                 _ => $"{r["Kacinci"]}. seansına gelecek"
             };
 
+            double odeme = Convert.ToDouble(r["Odeyecegi"]);
             var renk = durum == "Geldi" ? Tema.Yesil : durum == "Gelmedi" ? Tema.Seftali : Tema.Pudra;
             var kart = new Panel { Dock = DockStyle.Fill, BackColor = renk.Zemin, Padding = new Padding(14, 10, 10, 8) };
 
@@ -93,12 +94,13 @@ namespace GuzellikMerkezi
                 Satir($"{r["Musteri"]}", 12F, FontStyle.Bold, 28),
                 Satir($"{r["HizmetAdi"]}", 10F, FontStyle.Regular, 24),
                 Satir($"Toplam {r["ToplamSeans"]} seans", 10F, FontStyle.Regular, 24),
-                Satir(sira, 11F, FontStyle.Bold, 28)
+                Satir(sira, 11F, FontStyle.Bold, 28),
+                Satir(odeme == 0 ? "Ödemesi güncel" : $"Ödeyeceği: {Tablo.Para(odeme)}", 10F, FontStyle.Regular, 24)
             };
             foreach (Label satir in satirlar.Reverse()) kart.Controls.Add(satir);
 
             // Dıştaki panel, seçilen kartın çevresinde renkli çerçeve olur
-            var cerceve = new Panel { Size = new Size(280, 166), Margin = new Padding(8), Padding = new Padding(3) };
+            var cerceve = new Panel { Size = new Size(280, 190), Margin = new Padding(8), Padding = new Padding(3) };
             cerceve.Controls.Add(kart);
 
             void Sec(object? gonderen, EventArgs e)

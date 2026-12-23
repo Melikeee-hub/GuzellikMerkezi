@@ -18,7 +18,7 @@ namespace GuzellikMerkezi
             tablo.DataSource = Veritabani.Listele(sorgu);
         }
 
-        // Verisini kendisi hazırlayan ekranlar (Seanslar, Ödemeler) bunu kullanır.
+        // Verisini kendisi hazırlayan ekranlar (Müşteriler, Ödemeler gibi) bunu kullanır.
         protected ListeEkrani(string baslik)
         {
             (tablo, gorunum) = Tablo.Olustur(aramaGoster: true);

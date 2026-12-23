@@ -52,7 +52,6 @@ namespace GuzellikMerkezi
             {
                 "Müşteriler" => new MusteriEkrani(),
                 "Randevu" => new RandevuEkrani(),
-                "Seanslar" => new SeansEkrani(),
                 "Ödemeler" => new OdemeEkrani(),
                 "Hizmetler" => new HizmetEkrani(),
                 // BeginInvoke: basılan düğme işini bitirsin, ekran ondan sonra değişsin

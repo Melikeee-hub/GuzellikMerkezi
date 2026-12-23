@@ -5,7 +5,7 @@ using DevExpress.XtraEditors.Controls;
 
 namespace GuzellikMerkezi
 {
-    // Randevu ekleme penceresi. Ertelemede müşteri belli olduğu için sadece gün ve saat sorar.
+    // Randevu ekleme ve düzenleme penceresi. Düzenlemede müşteri yerine durum sorulur.
     [DesignerCategory("Code")]
     public class RandevuFormu : XtraForm
     {
@@ -13,28 +13,40 @@ namespace GuzellikMerkezi
         private readonly LookUpEdit islem = new LookUpEdit();
         private readonly DateEdit tarih = new DateEdit();
         private readonly ComboBoxEdit saat = new ComboBoxEdit();
-        private readonly long ertelenenSeans; // yeni randevuda 0
+        private readonly ComboBoxEdit durum = new ComboBoxEdit();
+        private readonly long seansId; // yeni randevuda 0
 
         public DateTime Zaman { get; private set; }
+        public string Durum => seansId == 0 ? "Bekliyor" : durum.Text;
 
         // Yeni randevu
-        public RandevuFormu(DateTime gun) : this(0, "Randevu Ekle", gun) { }
-
-        // Erteleme
-        public RandevuFormu(long ertelenenSeans, string baslik) : this(ertelenenSeans, baslik, DateTime.Today) { }
-
-        private RandevuFormu(long ertelenenSeans, string baslik, DateTime gun)
+        public RandevuFormu(DateTime gun) : this(0, "Randevu Ekle")
         {
-            this.ertelenenSeans = ertelenenSeans;
-            bool yeni = ertelenenSeans == 0;
+            tarih.DateTime = gun < DateTime.Today ? DateTime.Today : gun;
+        }
+
+        // Düzenleme: eski gün, saat ve durum dolu gelir
+        public RandevuFormu(long seansId, string musteriAdi, DateTime zaman, string eskiDurum)
+            : this(seansId, musteriAdi + " - Düzenle")
+        {
+            tarih.DateTime = zaman.Date;
+            string eskiSaat = $"{zaman.Hour:00}:{zaman.Minute:00}";
+            if (!saat.Properties.Items.Contains(eskiSaat)) saat.Properties.Items.Insert(0, eskiSaat);
+            saat.EditValue = eskiSaat;
+            durum.EditValue = eskiDurum;
+        }
+
+        private RandevuFormu(long seansId, string baslik)
+        {
+            this.seansId = seansId;
+            bool yeni = seansId == 0;
             Text = baslik;
-            ClientSize = new Size(480, yeni ? 260 : 172);
+            ClientSize = new Size(480, yeni ? 260 : 216);
             StartPosition = FormStartPosition.CenterParent;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;
 
-            tarih.DateTime = gun < DateTime.Today ? DateTime.Today : gun;
             // 09:00 - 19:30 arası yarım saatlik seçenekler
             for (int dakika = 9 * 60; dakika < 20 * 60; dakika += 30)
                 saat.Properties.Items.Add($"{dakika / 60:00}:{dakika % 60:00}");
@@ -54,6 +66,12 @@ namespace GuzellikMerkezi
             }
             Tablo.SatirEkle(satirlar, "Gün", tarih);
             Tablo.SatirEkle(satirlar, "Saat", saat);
+            if (!yeni)
+            {
+                foreach (string secenek in new[] { "Bekliyor", "Geldi", "Gelmedi" }) durum.Properties.Items.Add(secenek);
+                durum.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
+                Tablo.SatirEkle(satirlar, "Durum", durum);
+            }
             Tablo.SatirEkle(satirlar, "", Dugme("Kaydet", Kaydet));
             Controls.Add(satirlar);
         }
@@ -69,17 +87,19 @@ namespace GuzellikMerkezi
 
         private void Kaydet()
         {
-            bool yeni = ertelenenSeans == 0;
+            bool yeni = seansId == 0;
             if (yeni && !SecimTamam()) return;
             if (saat.Text == "") { Uyar("Saat seçin."); return; }
             Zaman = tarih.DateTime.Date + TimeSpan.Parse(saat.Text);
             // Bugünün geçmiş saati seçilebilir: habersiz gelen müşteri de böyle kaydedilir
-            if (Zaman.Date < DateTime.Today) { Uyar("Geçmiş bir güne randevu verilemez."); return; }
+            if (Durum == "Bekliyor" && Zaman.Date < DateTime.Today) { Uyar("Geçmiş bir güne randevu verilemez."); return; }
+            if (Durum != "Bekliyor" && Zaman.Date > DateTime.Today)
+            { Uyar("Günü gelmemiş randevunun durumu Bekliyor olmalı."); return; }
             if (yeni && !BosSeansVar()) return;
 
             object? dolu = Veritabani.TekDeger(Sorgular.SaatDoluMu, ("$tarih", Zaman.ToString("yyyy-MM-dd")),
-                ("$saat", saat.Text), ("$seans", ertelenenSeans));
-            if (dolu is string kisi && !Onay($"Bu saatte {kisi} var. Yine de kaydedilsin mi?")) return;
+                ("$saat", saat.Text), ("$seans", seansId));
+            if (Durum == "Bekliyor" && dolu is string kisi && !Onay($"Bu saatte {kisi} var. Yine de kaydedilsin mi?")) return;
 
             if (yeni) SeansIslemleri.Ekle(islem.EditValue, Zaman);
             DialogResult = DialogResult.OK;

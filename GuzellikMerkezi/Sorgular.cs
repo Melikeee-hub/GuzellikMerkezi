@@ -34,23 +34,6 @@
             FROM Hizmetler
             ORDER BY HizmetAdi";
 
-        // Ödeyeceği Tutar: randevu ayına kadarki taksitlerin toplamı - o taksitlere yapılan ödemeler.
-        // Sira: randevu ayı, satıştan itibaren kaçıncı taksit ayı? (satış ayı = 1)
-        public const string Seanslar = @"
-            SELECT SeansId, PaketId, Tarih, Saat, Musteri AS [Müşteri], HizmetAdi AS [Ne İçin Geliyor],
-                   CAST(MAX(0, ROUND(CASE WHEN Sira >= TaksitSayisi THEN ToplamUcret
-                                          ELSE Sira * ROUND(ToplamUcret * 1.0 / TaksitSayisi, 2)
-                                     END - (SELECT COALESCE(SUM(d.Tutar), 0) FROM Odemeler d
-                                            WHERE d.PaketId = r.PaketId AND d.TaksitNo <= r.Sira), 2)) AS REAL)
-                       AS [Ödeyeceği Tutar],
-                   Durum
-            FROM (SELECT s.SeansId, s.Tarih, s.Saat, s.Durum, o.*,
-                         MAX(1, (strftime('%Y', s.Tarih) - strftime('%Y', o.SatisTarihi)) * 12
-                              + strftime('%m', s.Tarih) - strftime('%m', o.SatisTarihi) + 1) AS Sira
-                  FROM Seanslar s
-                  JOIN PaketOzeti o ON o.PaketId = s.PaketId) r
-            ORDER BY Tarih DESC, Saat";
-
         // Hangi paketin hangi taksitine toplam ne kadar ödendi?
         public const string TaksitOdemeleri = @"
             SELECT PaketId, TaksitNo, SUM(Tutar) AS Odenen
@@ -114,15 +97,24 @@
             ORDER BY Ad, Soyad";
 
         // Kacinci: aynı paketin daha önceki seansları + 1. Gelmediği günler sayılmaz.
+        // Odeyecegi: randevu ayına kadarki taksitlerin toplamı - o taksitlere yapılan ödemeler.
+        // Sira: randevu ayı, satıştan itibaren kaçıncı taksit ayı? (satış ayı = 1)
         public const string GununRandevulari = @"
-            SELECT s.SeansId, s.Saat, s.Durum, o.Musteri, o.HizmetAdi, o.ToplamSeans,
+            SELECT SeansId, Saat, Durum, Musteri, HizmetAdi, ToplamSeans,
                    1 + (SELECT COUNT(*) FROM Seanslar x
-                        WHERE x.PaketId = s.PaketId AND x.Durum <> 'Gelmedi'
-                          AND x.Tarih || x.Saat < s.Tarih || s.Saat) AS Kacinci
-            FROM Seanslar s
-            JOIN PaketOzeti o ON o.PaketId = s.PaketId
-            WHERE s.Tarih = $gun
-            ORDER BY s.Saat, s.SeansId";
+                        WHERE x.PaketId = r.PaketId AND x.Durum <> 'Gelmedi'
+                          AND x.Tarih || x.Saat < r.Tarih || r.Saat) AS Kacinci,
+                   MAX(0, ROUND(CASE WHEN Sira >= TaksitSayisi THEN ToplamUcret
+                                     ELSE Sira * ROUND(ToplamUcret * 1.0 / TaksitSayisi, 2)
+                                END - (SELECT COALESCE(SUM(d.Tutar), 0) FROM Odemeler d
+                                       WHERE d.PaketId = r.PaketId AND d.TaksitNo <= r.Sira), 2)) AS Odeyecegi
+            FROM (SELECT s.SeansId, s.Tarih, s.Saat, s.Durum, o.*,
+                         MAX(1, (strftime('%Y', s.Tarih) - strftime('%Y', o.SatisTarihi)) * 12
+                              + strftime('%m', s.Tarih) - strftime('%m', o.SatisTarihi) + 1) AS Sira
+                  FROM Seanslar s
+                  JOIN PaketOzeti o ON o.PaketId = s.PaketId
+                  WHERE s.Tarih = $gun) r
+            ORDER BY Saat, SeansId";
 
         public const string SeansBilgisi = @"
             SELECT s.PaketId, s.Tarih, s.Saat, s.Durum, o.Musteri, o.HizmetAdi, o.KalanSeans

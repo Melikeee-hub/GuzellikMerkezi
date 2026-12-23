@@ -4,7 +4,7 @@ using DevExpress.XtraEditors;
 
 namespace GuzellikMerkezi
 {
-    // Açılış ekranı: ortada merkezin adı, altında beş eşit düğme.
+    // Açılış ekranı: ortada merkezin adı, altında dört eşit düğme.
     [DesignerCategory("Code")]
     public class AnaSayfa : XtraUserControl
     {
@@ -14,26 +14,26 @@ namespace GuzellikMerkezi
         {
             this.ekranAc = ekranAc;
 
-            // Üstte üç, altta ortalanmış iki düğme. Her düğme 6 sütunun ikisini kaplar.
+            // İki sütun, iki satır: dört eşit düğme
             var izgara = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
-                ColumnCount = 6,
+                ColumnCount = 2,
                 RowCount = 2,
-                Padding = new Padding(60, 28, 60, 44),
+                Padding = new Padding(120, 28, 120, 44),
                 BackColor = Tema.Zemin
             };
-            for (int i = 0; i < 6; i++)
-                izgara.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / 6));
             for (int i = 0; i < 2; i++)
+            {
+                izgara.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
                 izgara.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
+            }
 
             // Sondaki kod, Windows'un simge yazı tipindeki resmin numarasıdır
-            Yerlestir(izgara, Dugme("Müşteriler", '\uE716'), 0, 0);
-            Yerlestir(izgara, Dugme("Randevu", '\uE710'), 2, 0);
-            Yerlestir(izgara, Dugme("Seanslar", '\uE787'), 4, 0);
-            Yerlestir(izgara, Dugme("Ödemeler", '\uE8C7'), 1, 1);
-            Yerlestir(izgara, Dugme("Hizmetler", '\uE734'), 3, 1);
+            izgara.Controls.Add(Dugme("Müşteriler", '\uE716'), 0, 0);
+            izgara.Controls.Add(Dugme("Randevu", '\uE787'), 1, 0);
+            izgara.Controls.Add(Dugme("Ödemeler", '\uE8C7'), 0, 1);
+            izgara.Controls.Add(Dugme("Hizmetler", '\uE734'), 1, 1);
 
             var baslik = new LabelControl
             {
@@ -57,12 +57,6 @@ namespace GuzellikMerkezi
             Controls.Add(izgara);
             Controls.Add(cizgi);
             Controls.Add(baslik);
-        }
-
-        private static void Yerlestir(TableLayoutPanel izgara, Control dugme, int sutun, int satir)
-        {
-            izgara.Controls.Add(dugme, sutun, satir);
-            izgara.SetColumnSpan(dugme, 2);
         }
 
         private SimpleButton Dugme(string ad, char simge)

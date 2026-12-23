@@ -3,7 +3,7 @@ using DevExpress.XtraEditors;
 
 namespace GuzellikMerkezi
 {
-    // Bir randevuya yapılabilecek işlemler. Randevu ve Seanslar ekranları ortak kullanır.
+    // Randevu ekranındaki düğmelerin yaptığı işler.
     // Her işlem, kayıt değiştiyse true döndürür.
     public static class SeansIslemleri
     {
@@ -23,26 +23,21 @@ namespace GuzellikMerkezi
             return true;
         }
 
-        public static bool Gelmedi(Control sahip, object seansId)
+        // Gün, saat veya durumu değiştirir. Yanlış basılan "Geldi" de buradan düzeltilir.
+        public static bool Duzenle(Control sahip, object seansId)
         {
             DataRow s = Oku(seansId);
-            if ((string)s["Durum"] == "Gelmedi") return false;
-            if (IleriTarihli(s)) { Uyar(sahip, "Bu randevunun günü henüz gelmedi."); return false; }
-            DurumYaz(seansId, "Gelmedi");
-            return true;
-        }
-
-        public static bool Ertele(Control sahip, object seansId)
-        {
-            DataRow s = Oku(seansId);
-            if ((string)s["Durum"] == "Geldi") { Uyar(sahip, "Müşteri bu randevuya gelmiş, ertelenemez."); return false; }
-            // Gelmedi olan randevu tekrar beklemeye dönünce boş seans harcar
-            if ((string)s["Durum"] == "Gelmedi" && Convert.ToInt64(Veritabani.TekDeger(Sorgular.BosSeans, ("$paket", s["PaketId"]))) <= 0)
-            { Uyar(sahip, "Kalan bütün seansları için zaten randevu verilmiş."); return false; }
-
-            using var form = new RandevuFormu(Convert.ToInt64(seansId), $"{s["Musteri"]} - Ertele");
+            string eskiDurum = (string)s["Durum"];
+            using var form = new RandevuFormu(Convert.ToInt64(seansId), $"{s["Musteri"]}",
+                DateTime.Parse($"{s["Tarih"]} {s["Saat"]}"), eskiDurum);
             if (form.ShowDialog(sahip) != DialogResult.OK) return false;
-            Zamanla(seansId, form.Zaman, "Bekliyor");
+
+            // Gelmedi olan randevu geri alınırsa yeniden bir seans kullanır
+            if (eskiDurum == "Gelmedi" && form.Durum != "Gelmedi" && Convert.ToInt64(
+                    Veritabani.TekDeger(Sorgular.BosSeans, ("$paket", s["PaketId"]))) <= 0)
+            { Uyar(sahip, "Bu paketin boş seansı kalmamış."); return false; }
+
+            Zamanla(seansId, form.Zaman, form.Durum);
             return true;
         }
 
