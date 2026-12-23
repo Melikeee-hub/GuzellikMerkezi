@@ -1,5 +1,7 @@
 ﻿using System.Data;
 using System.Globalization;
+using DevExpress.XtraEditors;
+using DevExpress.XtraEditors.Controls;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Views.Grid;
 
@@ -34,6 +36,17 @@ namespace GuzellikMerkezi
                     e.DisplayText = Para(tutar);
             };
             return (kontrol, gorunum);
+        }
+
+        // Açılır seçim listesi: sorgudaki Aciklama görünür, Anahtar seçilen değer olur.
+        public static void SecimListesiYap(LookUpEdit liste, string bosYazi)
+        {
+            liste.Properties.ValueMember = "Anahtar";
+            liste.Properties.DisplayMember = "Aciklama";
+            liste.Properties.Columns.Add(new LookUpColumnInfo("Aciklama", ""));
+            liste.Properties.ShowHeader = false;
+            liste.Properties.ShowFooter = false;
+            liste.Properties.NullText = bosYazi;
         }
 
         public static string Para(double tutar) => tutar.ToString("N2", Turkce) + " TL";

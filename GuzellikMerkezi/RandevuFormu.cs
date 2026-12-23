@@ -28,8 +28,8 @@ namespace GuzellikMerkezi
             MaximizeBox = false;
             MinimizeBox = false;
 
-            ListeAyarla(musteri, "Müşteri seçin");
-            ListeAyarla(hizmet, "Hizmet seçin");
+            Tablo.SecimListesiYap(musteri, "Müşteri seçin");
+            Tablo.SecimListesiYap(hizmet, "Hizmet seçin");
             musteri.Properties.DataSource = Veritabani.Listele(Sorgular.MusteriSecimi);
             tarih.DateTime = DateTime.Today;
 
@@ -96,10 +96,9 @@ namespace GuzellikMerkezi
 
             if (yeniMusteri.Checked)
             {
-                if (yeniAd == "" || yeniSoyad == "" || yeniTelefon == "") { Uyar("Ad, soyad ve telefonu doldurun."); return; }
-                if (Convert.ToInt64(Veritabani.TekDeger("SELECT COUNT(*) FROM Musteriler WHERE Telefon = $telefon",
-                        ("$telefon", yeniTelefon))) > 0)
-                { Uyar("Bu telefon zaten kayıtlı. Müşteriyi listeden seçin."); return; }
+                string? hata = MusteriBilgisi.HataBul(yeniAd, yeniSoyad, yeniTelefon, 0);
+                if (hata != null) { Uyar(hata); return; }
+                yeniTelefon = MusteriBilgisi.TelefonDuzelt(yeniTelefon)!;
             }
             else if (musteri.EditValue is null or DBNull) { Uyar("Müşteri seçin."); return; }
 
@@ -144,16 +143,6 @@ namespace GuzellikMerkezi
 
         private void Uyar(string mesaj) =>
             XtraMessageBox.Show(this, mesaj, "Eksik veya hatalı bilgi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-
-        private static void ListeAyarla(LookUpEdit liste, string bosYazi)
-        {
-            liste.Properties.ValueMember = "Anahtar";
-            liste.Properties.DisplayMember = "Aciklama";
-            liste.Properties.Columns.Add(new LookUpColumnInfo("Aciklama", ""));
-            liste.Properties.ShowHeader = false;
-            liste.Properties.ShowFooter = false;
-            liste.Properties.NullText = bosYazi;
-        }
 
         private static void SatirEkle(TableLayoutPanel satirlar, string etiket, Control alan)
         {

@@ -5,12 +5,29 @@
     {
         // Birden çok işlem alan müşteri, her işlem için bir satırda görünür.
         public const string Musteriler = @"
-            SELECT m.Ad || ' ' || m.Soyad AS [Müşteri], m.Telefon,
+            SELECT m.MusteriId, m.Ad || ' ' || m.Soyad AS [Müşteri], m.Telefon,
                    o.HizmetAdi AS [Aldığı İşlem], o.ToplamSeans AS [Seans Sayısı],
                    CAST(o.ToplamUcret AS REAL) AS [Toplam Ücret]
             FROM Musteriler m
             LEFT JOIN PaketOzeti o ON o.MusteriId = m.MusteriId
             ORDER BY m.Ad, m.Soyad, o.PaketId";
+
+        // Boşluk, tire ve başındaki 0 / +90 farkı önemsenmesin diye son 10 rakam karşılaştırılır.
+        public const string TelefonSahibi = @"
+            SELECT Ad || ' ' || Soyad
+            FROM Musteriler
+            WHERE substr(replace(replace(replace(replace(Telefon, ' ', ''), '-', ''), '(', ''), ')', ''), -10)
+                  = substr($telefon, -10)
+              AND MusteriId <> $musteri
+            LIMIT 1";
+
+        public const string MusteriKayitlari = @"
+            SELECT (SELECT COUNT(*) FROM PaketOzeti WHERE MusteriId = $musteri) AS Islem,
+                   (SELECT COUNT(*) FROM Seanslar s JOIN Paketler p ON p.PaketId = s.PaketId
+                     WHERE p.MusteriId = $musteri) AS Seans,
+                   (SELECT COUNT(*) FROM Odemeler o JOIN Paketler p ON p.PaketId = o.PaketId
+                     WHERE p.MusteriId = $musteri) AS Odeme,
+                   (SELECT COALESCE(SUM(KalanBorc), 0) FROM PaketOzeti WHERE MusteriId = $musteri) AS Borc";
 
         public const string Hizmetler = @"
             SELECT HizmetAdi AS [Hizmet], SeansSayisi AS [Seans Sayısı], CAST(Fiyat AS REAL) AS [Fiyat]
@@ -119,6 +136,17 @@
             INSERT INTO Paketler (MusteriId, HizmetId, ToplamSeans, ToplamUcret, TaksitSayisi)
             SELECT COALESCE($musteri, last_insert_rowid()), HizmetId, SeansSayisi, Fiyat, $taksit
             FROM Hizmetler WHERE HizmetId = $hizmet";
+
+        // Müşteri eklerken: tutarı kullanıcı girer (indirim yapılmış olabilir).
+        public const string PaketEkleTutarla = @"
+            INSERT INTO Paketler (MusteriId, HizmetId, ToplamSeans, ToplamUcret, TaksitSayisi)
+            SELECT last_insert_rowid(), HizmetId, SeansSayisi, $tutar, $taksit
+            FROM Hizmetler WHERE HizmetId = $hizmet";
+
+        public const string IslemSecimi = @"
+            SELECT HizmetId AS Anahtar, HizmetAdi || ' (' || SeansSayisi || ' seans)' AS Aciklama
+            FROM Hizmetler
+            ORDER BY HizmetAdi";
 
         public const string SeansEkle = @"
             INSERT INTO Seanslar (PaketId, Tarih, Saat, Durum)
