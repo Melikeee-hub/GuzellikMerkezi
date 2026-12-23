@@ -40,7 +40,7 @@ namespace GuzellikMerkezi
                 saat.Properties.Items.Add($"{dakika / 60:00}:{dakika % 60:00}");
             saat.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
 
-            var satirlar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Padding = new Padding(16) };
+            var satirlar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Padding = new Padding(16), BackColor = Tema.Zemin };
             satirlar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 80F));
             satirlar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
             if (yeni)
@@ -109,6 +109,7 @@ namespace GuzellikMerkezi
         private static SimpleButton Dugme(string yazi, Action tiklaninca)
         {
             var dugme = new SimpleButton { Text = yazi };
+            Tema.Boya(dugme, Tema.Gul);
             dugme.Click += (gonderen, e) => tiklaninca();
             return dugme;
         }

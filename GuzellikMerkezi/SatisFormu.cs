@@ -16,12 +16,13 @@ namespace GuzellikMerkezi
             MaximizeBox = false;
             MinimizeBox = false;
 
-            var satirlar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Padding = new Padding(16) };
+            var satirlar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Padding = new Padding(16), BackColor = Tema.Zemin };
             satirlar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 110F));
             satirlar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
             var satis = new SatisAlanlari(satirlar);
 
             var kaydet = new SimpleButton { Text = "Kaydet" };
+            Tema.Boya(kaydet, Tema.Gul);
             kaydet.Click += (gonderen, e) =>
             {
                 string? hata = satis.HataBul();

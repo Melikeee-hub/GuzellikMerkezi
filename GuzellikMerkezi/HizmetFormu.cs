@@ -23,7 +23,7 @@ namespace GuzellikMerkezi
             MaximizeBox = false;
             MinimizeBox = false;
 
-            var satirlar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Padding = new Padding(16) };
+            var satirlar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Padding = new Padding(16), BackColor = Tema.Zemin };
             satirlar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 110F));
             satirlar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
             Tablo.SatirEkle(satirlar, "Hizmet adı", ad);
@@ -31,6 +31,7 @@ namespace GuzellikMerkezi
             Tablo.SatirEkle(satirlar, "Fiyat (TL)", fiyat);
 
             var kaydet = new SimpleButton { Text = "Kaydet" };
+            Tema.Boya(kaydet, Tema.Gul);
             kaydet.Click += (gonderen, e) => Kaydet();
             Tablo.SatirEkle(satirlar, "", kaydet);
             Controls.Add(satirlar);

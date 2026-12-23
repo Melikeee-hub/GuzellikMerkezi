@@ -9,10 +9,10 @@ namespace GuzellikMerkezi
     public class RandevuEkrani : XtraUserControl
     {
         private readonly DateEdit gun = new DateEdit { Width = 150 };
-        private readonly LabelControl gunAdi = Yazi(13F, FontStyle.Regular);
+        private readonly LabelControl gunAdi = Yazi(Tema.Yazi(12F));
         private readonly FlowLayoutPanel kartlar = new FlowLayoutPanel
-            { Dock = DockStyle.Fill, AutoScroll = true, Padding = new Padding(16), BackColor = Tema.AcikLila };
-        private readonly LabelControl seciliYazisi = Yazi(11F, FontStyle.Bold);
+            { Dock = DockStyle.Fill, AutoScroll = true, Padding = new Padding(16), BackColor = Tema.Zemin };
+        private readonly LabelControl seciliYazisi = Yazi(Tema.Yazi(11F, FontStyle.Bold));
         private object? seciliSeans;
 
         public RandevuEkrani()
@@ -21,7 +21,7 @@ namespace GuzellikMerkezi
             gun.EditValueChanged += (gonderen, e) => Yenile();
 
             // Üst: gün seçimi
-            var baslik = Yazi(16F, FontStyle.Bold);
+            var baslik = Yazi(Tema.Baslik(18F));
             baslik.Text = "Randevular";
             baslik.Size = new Size(150, 34);
             gunAdi.Size = new Size(160, 34);
@@ -33,7 +33,7 @@ namespace GuzellikMerkezi
             // Sağ: işlemler
             var sag = new TableLayoutPanel { Dock = DockStyle.Right, Width = 230, ColumnCount = 1, Padding = new Padding(16) };
             sag.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            SatirEkle(sag, RenkliDugme("+ Randevu Ekle", Tema.Pembe, RandevuEkle), 74F);
+            SatirEkle(sag, RenkliDugme("+ Randevu Ekle", Tema.Gul, RandevuEkle), 74F);
             SatirEkle(sag, seciliYazisi, 70F);
             SatirEkle(sag, RenkliDugme("Geldi", Tema.Yesil, () => Yap(SeansIslemleri.Geldi)), 58F);
             SatirEkle(sag, RenkliDugme("Ertele", Tema.Sari, () => Yap(SeansIslemleri.Ertele)), 58F);
@@ -43,6 +43,7 @@ namespace GuzellikMerkezi
 
             Controls.Add(kartlar);
             Controls.Add(sag);
+            Controls.Add(Tema.Cizgi());
             Controls.Add(ust);
             Yenile();
         }
@@ -64,7 +65,7 @@ namespace GuzellikMerkezi
                 kartlar.Controls.Add(Kart(randevu));
             if (kartlar.Controls.Count == 0)
             {
-                var bos = Yazi(12F, FontStyle.Regular);
+                var bos = Yazi(Tema.Yazi(12F));
                 bos.Size = new Size(420, 40);
                 bos.Text = "Bu gün boş. Randevu Ekle ile başlayabilirsiniz.";
                 kartlar.Controls.Add(bos);
@@ -82,7 +83,7 @@ namespace GuzellikMerkezi
                 _ => $"{r["Kacinci"]}. seansına gelecek"
             };
 
-            var renk = durum == "Geldi" ? Tema.Yesil : durum == "Gelmedi" ? Tema.Seftali : (Zemin: Color.White, Yazi: Tema.Lila.Yazi);
+            var renk = durum == "Geldi" ? Tema.Yesil : durum == "Gelmedi" ? Tema.Seftali : Tema.Pudra;
             var kart = new Panel { Dock = DockStyle.Fill, BackColor = renk.Zemin, Padding = new Padding(14, 10, 10, 8) };
 
             // Her bilgi kendi satırında durur. Üste yaslananlarda en son eklenen en üste gelir, bu yüzden sondan başa.
@@ -102,7 +103,7 @@ namespace GuzellikMerkezi
 
             void Sec(object? gonderen, EventArgs e)
             {
-                foreach (Control diger in kartlar.Controls) diger.BackColor = Tema.AcikLila;
+                foreach (Control diger in kartlar.Controls) diger.BackColor = Tema.Zemin;
                 cerceve.BackColor = Tema.Ana;
                 seciliSeans = r["SeansId"];
                 seciliYazisi.Text = $"{r["Musteri"]}\n{r["Saat"]}";
@@ -120,7 +121,7 @@ namespace GuzellikMerkezi
         private static Label Satir(string yazi, float boyut, FontStyle stil, int yukseklik) => new Label
         {
             Text = yazi,
-            Font = new Font("Segoe UI", boyut, stil),
+            Font = Tema.Yazi(boyut, stil),
             Dock = DockStyle.Top,
             Height = yukseklik,
             AutoSize = false,
@@ -150,16 +151,18 @@ namespace GuzellikMerkezi
 
         // --- Ekran parçaları ---
 
-        private static LabelControl Yazi(float boyut, FontStyle stil)
+        private static LabelControl Yazi(Font yaziTipi)
         {
             var yazi = new LabelControl { AutoSizeMode = LabelAutoSizeMode.None };
-            yazi.Appearance.Font = new Font("Segoe UI", boyut, stil);
+            yazi.Appearance.Font = yaziTipi;
+            yazi.Appearance.ForeColor = Tema.Koyu;
             return yazi;
         }
 
         private static SimpleButton Dugme(string yazi, int genislik, Action tiklaninca)
         {
             var dugme = new SimpleButton { Text = yazi, Size = new Size(genislik, 34) };
+            Tema.Boya(dugme, Tema.Pudra);
             dugme.Click += (gonderen, e) => tiklaninca();
             return dugme;
         }
@@ -167,9 +170,8 @@ namespace GuzellikMerkezi
         private static SimpleButton RenkliDugme(string yazi, (Color Zemin, Color Yazi) renk, Action tiklaninca)
         {
             var dugme = Dugme(yazi, 100, tiklaninca);
-            dugme.Appearance.BackColor = renk.Zemin;
-            dugme.Appearance.ForeColor = renk.Yazi;
-            dugme.Appearance.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
+            Tema.Boya(dugme, renk);
+            dugme.Appearance.Font = Tema.Yazi(12F, FontStyle.Bold);
             return dugme;
         }
 

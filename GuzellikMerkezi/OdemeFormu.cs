@@ -38,7 +38,11 @@ namespace GuzellikMerkezi
             MinimizeBox = false;
 
             var baslik = new LabelControl { Text = musteri, Location = new Point(20, 14) };
-            baslik.Appearance.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
+            baslik.Appearance.Font = Tema.Baslik(14F);
+            baslik.Appearance.ForeColor = Tema.Koyu;
+            BackColor = Tema.Zemin;
+            Tema.Boya(kaydet, Tema.Gul);
+            Tema.Boya(sil, Tema.Seftali);
             var islemYazisi = new LabelControl { Text = islem, Location = new Point(20, 46) };
             var gecmisYazisi = new LabelControl { Text = "Bu taksite yapılan ödemeler", Location = new Point(20, 164) };
 

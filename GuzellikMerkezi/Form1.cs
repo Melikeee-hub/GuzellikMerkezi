@@ -3,11 +3,11 @@ using DevExpress.XtraEditors;
 
 namespace GuzellikMerkezi
 {
-    // Ana pencere: ana sayfadaki düğmelerle ekranlar arasında geçiş yapar.
+    // Ana pencere: ince altın çerçevenin içinde ekranlar arasında geçiş yapar.
     public partial class Form1 : XtraForm
     {
-        private readonly PanelControl icerik = new PanelControl { Dock = DockStyle.Fill };
-        private readonly PanelControl ustCubuk = new PanelControl { Dock = DockStyle.Top, Height = 52 };
+        private readonly Panel icerik = new Panel { Dock = DockStyle.Fill, BackColor = Tema.Zemin };
+        private readonly Panel ustCubuk = new Panel { Dock = DockStyle.Top, Height = 48, BackColor = Tema.Zemin };
 
         public Form1()
         {
@@ -25,12 +25,20 @@ namespace GuzellikMerkezi
             Veritabani.Hazirla();
 
             // Ana sayfa dışındaki ekranlarda görünen geri düğmesi
-            var geri = new SimpleButton { Text = "‹  Ana Sayfa", Location = new Point(10, 9), Size = new Size(130, 34) };
+            var geri = new SimpleButton { Text = "‹  Ana Sayfa", Location = new Point(12, 10), Size = new Size(130, 34) };
+            Tema.Boya(geri, Tema.Pudra);
             geri.Click += (gonderen, e) => EkranAc("Ana Sayfa");
             ustCubuk.Controls.Add(geri);
 
-            Controls.Add(icerik);
-            Controls.Add(ustCubuk);
+            // Çerçeve: krem boşluk > 1 piksel altın > krem iç alan
+            var ic = new Panel { Dock = DockStyle.Fill, BackColor = Tema.Zemin };
+            ic.Controls.Add(icerik);
+            ic.Controls.Add(ustCubuk);
+            var altin = new Panel { Dock = DockStyle.Fill, BackColor = Tema.Altin, Padding = new Padding(1) };
+            altin.Controls.Add(ic);
+            var dis = new Panel { Dock = DockStyle.Fill, BackColor = Tema.Zemin, Padding = new Padding(12) };
+            dis.Controls.Add(altin);
+            Controls.Add(dis);
 
             EkranAc("Ana Sayfa");
         }
@@ -51,6 +59,7 @@ namespace GuzellikMerkezi
                 _ => new AnaSayfa(secilen => BeginInvoke(() => EkranAc(secilen)))
             };
             ekran.Dock = DockStyle.Fill;
+            ekran.BackColor = Tema.Zemin;
             ustCubuk.Visible = ekran is not AnaSayfa;
 
             // Eski ekranı kapatıp bellekten siler
