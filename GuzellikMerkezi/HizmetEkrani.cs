@@ -9,6 +9,7 @@ namespace GuzellikMerkezi
     {
         public HizmetEkrani() : base("Hizmetler")
         {
+            AltinCizgiliYap();
             DugmeEkle("Hizmet Ekle", 120, () => FormAc(0));
             DugmeEkle("Düzenle", 100, Duzenle);
             DugmeEkle("Sil", 80, Sil);

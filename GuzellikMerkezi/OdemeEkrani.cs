@@ -1,6 +1,7 @@
 ﻿using System.ComponentModel;
 using System.Data;
 using System.Globalization;
+using DevExpress.Utils;
 
 namespace GuzellikMerkezi
 {
@@ -12,10 +13,13 @@ namespace GuzellikMerkezi
 
         public OdemeEkrani() : base("Ödemeler")
         {
-            gorunum.RowHeight = 40;
+            AltinCizgiliYap();
+            // Yan yana aynı renkteki taksit kutuları birbirine karışmasın diye aralarında krem çizgi
+            gorunum.OptionsView.ShowVerticalLines = DefaultBoolean.True;
+            gorunum.Appearance.VertLine.BackColor = Tema.Zemin;
             // Seçili satırın rengi taksit kutularının rengini örtmesin
             gorunum.OptionsSelection.EnableAppearanceFocusedRow = false;
-            gorunum.OptionsSelection.EnableAppearanceFocusedCell = false;
+            gorunum.OptionsSelection.EnableAppearanceHideSelection = false;
 
             gorunum.RowCellStyle += (gonderen, e) =>
             {
