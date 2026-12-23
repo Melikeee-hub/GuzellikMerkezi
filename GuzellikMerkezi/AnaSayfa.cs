@@ -4,7 +4,7 @@ using DevExpress.XtraEditors;
 
 namespace GuzellikMerkezi
 {
-    // Açılış ekranı: solda fotoğraf, sağda amblem, merkezin adı ve dört düğme.
+    // Açılış ekranı: solda hareketli amblem, sağda amblem, merkezin adı ve dört düğme.
     [DesignerCategory("Code")]
     public class AnaSayfa : XtraUserControl
     {
@@ -14,13 +14,13 @@ namespace GuzellikMerkezi
         {
             this.ekranAc = ekranAc;
 
-            // Sol yarı fotoğraf, ortada ince altın çizgi, sağ yarı düğmeler
+            // Sol yarı görsel, ortada ince altın çizgi, sağ yarı düğmeler
             var bolumler = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, BackColor = Tema.Zemin };
             bolumler.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
             bolumler.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 1F));
             bolumler.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
             bolumler.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            bolumler.Controls.Add(new FotografPaneli("ana_sayfa.jpg")
+            bolumler.Controls.Add(new FotografPaneli("ana_sayfa.jpg", "animasyon.zip")
                 { Dock = DockStyle.Fill, Margin = new Padding(0), BackColor = Tema.Pudra.Zemin }, 0, 0);
             bolumler.Controls.Add(new Panel { Dock = DockStyle.Fill, Margin = new Padding(0), BackColor = Tema.Altin }, 1, 0);
             bolumler.Controls.Add(SagBolum(), 2, 0);

@@ -33,6 +33,26 @@ namespace GuzellikMerkezi
             Controls.Add(ustCubuk);
         }
 
+        // Altın çizgili görünüm: gri arama şeridi yerine krem zeminde arama kutusu, kenarlarda boşluk.
+        protected void AltinCizgiliYap()
+        {
+            Tablo.AltinCizgiliYap(gorunum);
+
+            var arama = new SearchControl { Client = tablo, Dock = DockStyle.Left, Width = 360 };
+            arama.Properties.NullValuePrompt = "Ara...";
+            var aramaYeri = new Panel { Dock = DockStyle.Top, Height = 54, Padding = new Padding(14, 14, 14, 6), BackColor = Tema.Zemin };
+            aramaYeri.Controls.Add(arama);
+
+            var tabloYeri = new Panel { Dock = DockStyle.Fill, Padding = new Padding(14, 4, 14, 14), BackColor = Tema.Zemin };
+            Controls.Remove(tablo);
+            tabloYeri.Controls.Add(tablo);
+            Controls.Add(aramaYeri);
+            Controls.Add(tabloYeri);
+            // Yerleşim sondan başa yapılır: önce başlık ve çizgi, sonra arama, kalan yer tabloya
+            Controls.SetChildIndex(aramaYeri, 0);
+            Controls.SetChildIndex(tabloYeri, 0);
+        }
+
         // Başlığın sağına düğme ekler.
         protected void DugmeEkle(string yazi, int genislik, Action islem)
         {

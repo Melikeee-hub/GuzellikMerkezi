@@ -1,5 +1,6 @@
 ﻿using System.Data;
 using System.Globalization;
+using DevExpress.Utils;
 using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.Controls;
 using DevExpress.XtraGrid;
@@ -36,6 +37,53 @@ namespace GuzellikMerkezi
                     e.DisplayText = Para(tutar);
             };
             return (kontrol, gorunum);
+        }
+
+        // Lüks menü kartı görünümü: krem zemin, zarif başlıklar, ince altın çizgiler.
+        public static void AltinCizgiliYap(GridView gorunum)
+        {
+            gorunum.OptionsView.ShowIndicator = false; // soldaki boş gri sütun
+            gorunum.OptionsView.ShowVerticalLines = DefaultBoolean.False;
+            gorunum.OptionsView.ShowHorizontalLines = DefaultBoolean.True;
+            gorunum.RowHeight = 40;
+            gorunum.ColumnPanelRowHeight = 44;
+
+            Renklendir(gorunum.Appearance.Empty, Tema.Zemin);
+            Renklendir(gorunum.Appearance.Row, Tema.Zemin);
+            gorunum.Appearance.Row.Font = Tema.Yazi(10F);
+            gorunum.Appearance.HorzLine.BackColor = Color.FromArgb(235, 217, 189);
+
+            // Seçili satır, tablo odakta olsun olmasın aynı pudra renginde
+            gorunum.OptionsSelection.EnableAppearanceFocusedCell = false;
+            gorunum.FocusRectStyle = DrawFocusRectStyle.None;
+            foreach (var secili in new[] { gorunum.Appearance.FocusedRow, gorunum.Appearance.SelectedRow, gorunum.Appearance.HideSelectionRow })
+                Renklendir(secili, Tema.Pudra.Zemin);
+
+            // Sütun başlıklarını kendimiz çiziyoruz: hazır tema bu renge izin vermiyor
+            gorunum.OptionsCustomization.AllowFilter = false;
+            gorunum.Appearance.HeaderPanel.Font = Tema.Baslik(11F);
+            gorunum.Appearance.HeaderPanel.ForeColor = Tema.Koyu;
+            gorunum.CustomDrawColumnHeader += (gonderen, e) =>
+            {
+                Rectangle alan = e.Bounds;
+                e.Cache.FillRectangle(Tema.Zemin, alan);
+                e.Cache.FillRectangle(Tema.Altin, new Rectangle(alan.X, alan.Bottom - 2, alan.Width, 2));
+                if (e.Column != null)
+                {
+                    // Başlığa tıklayınca sıralama yönü okla gösterilir
+                    string ok = e.Column.SortOrder == DevExpress.Data.ColumnSortOrder.Ascending ? "  ▲"
+                        : e.Column.SortOrder == DevExpress.Data.ColumnSortOrder.Descending ? "  ▼" : "";
+                    e.Appearance.DrawString(e.Cache, e.Column.GetCaption() + ok,
+                        new Rectangle(alan.X + 8, alan.Y, alan.Width - 12, alan.Height - 2));
+                }
+                e.Handled = true;
+            };
+        }
+
+        private static void Renklendir(AppearanceObject gorunus, Color zemin)
+        {
+            gorunus.BackColor = zemin;
+            gorunus.ForeColor = Tema.Koyu;
         }
 
         // Açılır seçim listesi: sorgudaki Aciklama görünür, Anahtar seçilen değer olur.

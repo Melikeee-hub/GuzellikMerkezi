@@ -9,6 +9,7 @@ namespace GuzellikMerkezi
     {
         public MusteriEkrani() : base("Müşteriler")
         {
+            AltinCizgiliYap();
             DugmeEkle("Müşteri Ekle", 120, () => FormAc(0));
             DugmeEkle("İşlem Ekle", 110, IslemEkle);
             DugmeEkle("Düzenle", 100, Duzenle);
