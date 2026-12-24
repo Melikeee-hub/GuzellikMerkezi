@@ -26,6 +26,18 @@ namespace GuzellikMerkezi
             tarih.DateTime = gun < DateTime.Today ? DateTime.Today : gun;
         }
 
+        // Yazarak ekleme: anlaşılan bilgiler dolu gelir, eksikleri kullanıcı tamamlar
+        public RandevuFormu(DateTime gun, RandevuIstegi istek) : this(istek.Gun ?? gun)
+        {
+            if (istek.MusteriId != null)
+            {
+                musteri.EditValue = istek.MusteriId.Value;
+                IslemleriYukle();
+                islem.EditValue = istek.PaketId is long paket ? paket : null;
+            }
+            if (istek.Saat != null) saat.EditValue = istek.Saat;
+        }
+
         // Düzenleme: eski gün, saat ve durum dolu gelir
         public RandevuFormu(Randevu randevu) : this(randevu, randevu.Musteri + " - Düzenle")
         {

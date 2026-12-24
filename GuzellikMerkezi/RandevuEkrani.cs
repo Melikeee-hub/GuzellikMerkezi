@@ -33,7 +33,8 @@ namespace GuzellikMerkezi
             // Sağ: işlemler
             var sag = new TableLayoutPanel { Dock = DockStyle.Right, Width = 230, ColumnCount = 1, Padding = new Padding(16) };
             sag.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            SatirEkle(sag, RenkliDugme("+ Randevu Ekle", Tema.Gul, RandevuEkle), 74F);
+            SatirEkle(sag, RenkliDugme("+ Randevu Ekle", Tema.Gul, () => Ekle(new RandevuFormu(Gun))), 74F);
+            SatirEkle(sag, RenkliDugme("Yazarak Ekle", Tema.Pudra, YazarakEkle), 58F);
             SatirEkle(sag, seciliYazisi, 70F);
             SatirEkle(sag, RenkliDugme("Geldi", Tema.Yesil, () => Yap(SeansIslemleri.Geldi)), 58F);
             SatirEkle(sag, RenkliDugme("Düzenle", Tema.Sari, () => Yap(SeansIslemleri.Duzenle)), 58F);
@@ -142,9 +143,20 @@ namespace GuzellikMerkezi
             if (islem(this, seciliSeans)) Yenile();
         }
 
-        private void RandevuEkle()
+        // Cümleyi yapay zekâ anlar, dolu gelen pencereyi kullanıcı kontrol edip kaydeder.
+        private void YazarakEkle()
         {
-            using var form = new RandevuFormu(Gun);
+            using var yazma = new YazarakFormu();
+            if (yazma.ShowDialog(this) != DialogResult.OK) return;
+            if (yazma.Istek.Eksikler.Count > 0)
+                XtraMessageBox.Show(this, string.Join("\n", yazma.Istek.Eksikler) + "\n\nAçılacak pencerede tamamlayabilirsiniz.",
+                    "Eksik Bilgi", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            Ekle(new RandevuFormu(Gun, yazma.Istek));
+        }
+
+        private void Ekle(RandevuFormu yeni)
+        {
+            using RandevuFormu form = yeni;
             if (form.ShowDialog(this) != DialogResult.OK) return;
             // Eklenen randevunun gününe geç; zaten o gündeysek sadece kartları yenile
             if (form.Zaman.Date == Gun) Yenile();
