@@ -4,11 +4,20 @@ using DevExpress.XtraEditors;
 
 namespace GuzellikMerkezi
 {
-    // Açılış ekranı: solda hareketli amblem, sağda amblem, merkezin adı ve dört düğme.
+    // Açılış ekranı: solda hareketli amblem, sağda merkezin adı ve dört düğme.
+    // Köşedeki yuvarlak düğme sağ yarıda yapay zekâ asistanını açar.
     [DesignerCategory("Code")]
     public class AnaSayfa : XtraUserControl
     {
         private readonly Action<string> ekranAc;
+        private readonly Panel sagYari = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0), BackColor = Tema.Zemin };
+        private readonly TableLayoutPanel dugmeler;
+        private readonly PictureBox asistanDugmesi = new PictureBox
+        {
+            Image = FotografPaneli.Oku("asistan.png"), SizeMode = PictureBoxSizeMode.Zoom,
+            Size = new Size(56, 56), BackColor = Tema.Zemin, Cursor = Cursors.Hand
+        };
+        private SohbetEkrani? sohbet; // ilk açılışta oluşturulur, geri dönülünce yazışma kaybolmaz
 
         public AnaSayfa(Action<string> ekranAc)
         {
@@ -23,8 +32,26 @@ namespace GuzellikMerkezi
             bolumler.Controls.Add(new FotografPaneli("ana_sayfa.jpg", "animasyon.zip")
                 { Dock = DockStyle.Fill, Margin = new Padding(0), BackColor = Tema.Pudra.Zemin }, 0, 0);
             bolumler.Controls.Add(new Panel { Dock = DockStyle.Fill, Margin = new Padding(0), BackColor = Tema.Altin }, 1, 0);
-            bolumler.Controls.Add(SagBolum(), 2, 0);
+            dugmeler = SagBolum();
+            sagYari.Controls.Add(asistanDugmesi); // önce eklenen önde durur
+            sagYari.Controls.Add(dugmeler);
+            sagYari.SizeChanged += (gonderen, e) =>
+                asistanDugmesi.Location = new Point(sagYari.Width - 56 - 10, sagYari.Height - 56 - 10);
+            asistanDugmesi.Click += (gonderen, e) => SohbetGoster(true);
+            bolumler.Controls.Add(sagYari, 2, 0);
             Controls.Add(bolumler);
+        }
+
+        // Sağ yarıda ya düğmeler ya da sohbet görünür.
+        private void SohbetGoster(bool ac)
+        {
+            if (sohbet == null)
+            {
+                sohbet = new SohbetEkrani(() => SohbetGoster(false)) { Dock = DockStyle.Fill };
+                sagYari.Controls.Add(sohbet);
+            }
+            sohbet.Visible = ac;
+            dugmeler.Visible = asistanDugmesi.Visible = !ac;
         }
 
         private TableLayoutPanel SagBolum()

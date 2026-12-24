@@ -1,6 +1,5 @@
 ﻿using System.Data;
 using System.Globalization;
-using System.Text.RegularExpressions;
 
 namespace GuzellikMerkezi
 {
@@ -21,8 +20,8 @@ namespace GuzellikMerkezi
         {
             string ozet = (await yapayZeka.SorAsync(Yonerge, bilgiler, null, iptal)).Trim();
             // Bilgilerde olmayan bir sayı yazdıysa özete güvenilmez
-            if (ozet == "" || Sayilar(ozet).Except(Sayilar(bilgiler)).Any())
-                throw new KuralHatasi("Yapay zekâ bu özette hata yaptı, o yüzden gösterilmiyor. Doğru bilgiler aşağıda.");
+            if (ozet == "" || Metin.UydurmaSayiVar(ozet, bilgiler))
+                throw new KuralHatasi("Yapay zekâ bu özette hata yaptı, o yüzden gösterilmiyor.");
             return ozet;
         }
 
@@ -68,10 +67,5 @@ namespace GuzellikMerkezi
                 .ToDictionary(o => Convert.ToInt32(o["TaksitNo"]), o => Convert.ToDecimal(o["Odenen"]));
             return taksitler.Take(sira).Select((tutar, i) => Math.Max(0, tutar - odenenler.GetValueOrDefault(i + 1))).Sum();
         }
-
-        // Yazıdaki sayılar: "4.000,00 TL, 25 Aralık 15:00" -> 4000, 25, 15, 0
-        private static HashSet<decimal> Sayilar(string yazi) =>
-            Regex.Matches(yazi, @"\d+(\.\d{3})*(,\d+)?")
-                .Select(s => decimal.Parse(s.Value, NumberStyles.Number, Tablo.Turkce)).ToHashSet();
     }
 }

@@ -5,6 +5,8 @@
     {
         public long? MusteriId { get; set; }
         public long? PaketId { get; set; }
+        public string MusteriAdi { get; set; } = "";
+        public string IslemAdi { get; set; } = "";
         public DateTime? Gun { get; set; }
         public string? Saat { get; set; }
 

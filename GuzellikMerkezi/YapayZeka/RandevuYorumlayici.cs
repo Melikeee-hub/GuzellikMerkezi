@@ -78,15 +78,18 @@ namespace GuzellikMerkezi
             istek.Gun = GunBul(cumle, gun);
             if (istek.Gun == null) istek.Eksikler.Add("Gün anlaşılamadı.");
 
-            MusteriBul(cumle, musteri, istek);
-            if (istek.MusteriId != null) IslemBul(islem, istek);
+            (istek.MusteriId, string eksik) = MusteriBulucu.Bul(cumle, musteri);
+            if (istek.MusteriId is not long id) { istek.Eksikler.Add(eksik); return istek; }
+
+            istek.MusteriAdi = new MusteriDeposu().Getir(id).TamAd;
+            IslemBul(islem, istek);
             return istek;
         }
 
         // Cümlede bugün, yarın veya öbür gün geçiyorsa yapay zekânın hesabına değil takvime güveniriz.
         private static DateTime? GunBul(string cumle, string gun)
         {
-            string sade = Sadelestir(cumle);
+            string sade = Metin.Sadelestir(cumle);
             var gecenler = new[] { "bugun", "yarin", "obur gun" }
                 .Select((yazi, fark) => (yazi, fark)).Where(g => sade.Contains(g.yazi)).ToList();
             if (gecenler.Count == 1) return DateTime.Today.AddDays(gecenler[0].fark);
@@ -95,61 +98,28 @@ namespace GuzellikMerkezi
                 ? tarih : null;
         }
 
-        private static void MusteriBul(string cumle, string ad, RandevuIstegi istek)
-        {
-            string sadeCumle = Sadelestir(cumle);
-            var aranan = Kelimeler(ad).Where(k => k is not ("hanim" or "bey")).ToList();
-            // Cümlede hiç geçmeyen bir ad uydurduysa kabul etme
-            if (aranan.Count == 0 || !aranan.All(k => sadeCumle.Contains(k)))
-            {
-                istek.Eksikler.Add("Müşteri adı anlaşılamadı.");
-                return;
-            }
-
-            // Yazılan her kelime müşterinin adında veya soyadında olmalı
-            var bulunanlar = Veritabani.Listele("SELECT MusteriId, Ad || ' ' || Soyad AS TamAd FROM Musteriler")
-                .Rows.Cast<DataRow>()
-                .Where(m => aranan.All(Kelimeler($"{m["TamAd"]}").Contains)).ToList();
-
-            if (bulunanlar.Count == 1) istek.MusteriId = Convert.ToInt64(bulunanlar[0]["MusteriId"]);
-            else istek.Eksikler.Add(bulunanlar.Count == 0
-                ? $"\"{ad}\" adında kayıtlı müşteri yok."
-                : $"\"{ad}\" adında {bulunanlar.Count} müşteri var, listeden seçin.");
-        }
-
         // Müşterinin seansı kalan işlemleri arasından cümledekine en çok benzeyeni bulur.
         private static void IslemBul(string islem, RandevuIstegi istek)
         {
             var paketler = Veritabani.Listele(Sorgular.PaketSecimi, ("$musteri", istek.MusteriId)).Rows.Cast<DataRow>().ToList();
             if (paketler.Count == 0) { istek.Eksikler.Add("Bu müşterinin kalan seansı yok."); return; }
 
-            var aranan = Kelimeler(islem);
+            var aranan = Metin.Kelimeler(islem);
             if (aranan.Count > 0)
             {
-                var puanli = paketler.Select(p => (Paket: p, Puan: aranan.Count(a => Kelimeler($"{p["Aciklama"]}").Any(k => Benziyor(a, k)))))
-                    .ToList();
+                var puanli = paketler.Select(p => (Paket: p, Puan: Metin.BenzerlikPuani(aranan, $"{p["Aciklama"]}"))).ToList();
                 int enYuksek = puanli.Max(p => p.Puan);
                 if (enYuksek == 0) { istek.Eksikler.Add($"Müşterinin \"{islem}\" için kalan seansı yok."); return; }
                 paketler = puanli.Where(p => p.Puan == enYuksek).Select(p => p.Paket).ToList();
             }
 
-            if (paketler.Count == 1) istek.PaketId = Convert.ToInt64(paketler[0]["Anahtar"]);
+            if (paketler.Count == 1)
+            {
+                istek.PaketId = Convert.ToInt64(paketler[0]["Anahtar"]);
+                istek.IslemAdi = $"{paketler[0]["Aciklama"]}";
+            }
             else istek.Eksikler.Add("Birden fazla uygun işlemi var, listeden seçin.");
         }
-
-        // "lazere" ile "lazer" aynı sayılır; kısa kelimeler birebir aynı olmalı.
-        private static bool Benziyor(string a, string b) =>
-            a == b || (Math.Min(a.Length, b.Length) >= 4 && (a.StartsWith(b) || b.StartsWith(a)));
-
-        private static List<string> Kelimeler(string yazi) =>
-            Sadelestir(yazi).Split(new[] { ' ', ',', '.', '(', ')', '-' }, StringSplitOptions.RemoveEmptyEntries)
-                .Select(k => k.Split('\'', '’')[0]) // Ayşe'ye -> Ayşe
-                .Where(k => k is not ("" or "seans" or "paketi" or "kaldi") && !k.All(char.IsDigit)).ToList();
-
-        // Küçük harfe çevirir ve Türkçe harfleri sadeleştirir: "ayse" yazan "Ayşe"yi bulabilsin.
-        private static string Sadelestir(string yazi) =>
-            yazi.ToLower(Tablo.Turkce).Replace('ı', 'i').Replace('ş', 's').Replace('ç', 'c')
-                .Replace('ğ', 'g').Replace('ö', 'o').Replace('ü', 'u');
 
         private static string TarihYaz(DateTime gun) => gun.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     }
