@@ -7,6 +7,8 @@ namespace GuzellikMerkezi
     [DesignerCategory("Code")]
     public class HizmetEkrani : ListeEkrani
     {
+        private readonly HizmetDeposu depo = new HizmetDeposu();
+
         public HizmetEkrani() : base("Hizmetler")
         {
             AltinCizgiliYap();
@@ -16,12 +18,7 @@ namespace GuzellikMerkezi
             Yenile();
         }
 
-        private void Yenile()
-        {
-            int satir = gorunum.FocusedRowHandle;
-            tablo.DataSource = Tablo.NumaralariGizle(Veritabani.Listele(Sorgular.Hizmetler));
-            gorunum.FocusedRowHandle = satir;
-        }
+        protected override DataTable VeriGetir() => Veritabani.Listele(Sorgular.Hizmetler);
 
         private void FormAc(long hizmetId)
         {
@@ -31,23 +28,22 @@ namespace GuzellikMerkezi
 
         private void Duzenle()
         {
-            DataRow? hizmet = gorunum.GetFocusedDataRow();
-            if (hizmet == null) { Uyar("Önce listeden bir hizmet seçin."); return; }
+            DataRow? hizmet = SeciliSatir("hizmet");
+            if (hizmet == null) return;
             FormAc(Convert.ToInt64(hizmet["HizmetId"]));
         }
 
         private void Sil()
         {
-            DataRow? hizmet = gorunum.GetFocusedDataRow();
-            if (hizmet == null) { Uyar("Önce listeden bir hizmet seçin."); return; }
+            DataRow? hizmet = SeciliSatir("hizmet");
+            if (hizmet == null) return;
 
-            // Satılmış hizmet silinirse müşterinin kaydı eksik kalır
-            long satis = Convert.ToInt64(Veritabani.TekDeger(
-                "SELECT COUNT(*) FROM Paketler WHERE HizmetId = $hizmet", ("$hizmet", hizmet["HizmetId"])));
+            long id = Convert.ToInt64(hizmet["HizmetId"]);
+            long satis = depo.KacKezSatildi(id);
             if (satis > 0) { Uyar($"Bu hizmet {satis} kez satılmış, silinemez."); return; }
             if (!Onay($"{hizmet["Hizmet"]} silinsin mi?")) return;
 
-            Veritabani.Calistir("DELETE FROM Hizmetler WHERE HizmetId = $hizmet", ("$hizmet", hizmet["HizmetId"]));
+            depo.Sil(id);
             Yenile();
         }
     }

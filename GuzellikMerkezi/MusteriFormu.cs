@@ -1,5 +1,4 @@
 ﻿using System.ComponentModel;
-using System.Data;
 using DevExpress.XtraEditors;
 
 namespace GuzellikMerkezi
@@ -8,6 +7,7 @@ namespace GuzellikMerkezi
     [DesignerCategory("Code")]
     public class MusteriFormu : XtraForm
     {
+        private readonly MusteriDeposu depo = new MusteriDeposu();
         private readonly long musteriId;
         private readonly TextEdit ad = new TextEdit();
         private readonly TextEdit soyad = new TextEdit();
@@ -46,47 +46,29 @@ namespace GuzellikMerkezi
 
         private void BilgileriDoldur()
         {
-            DataRow kisi = Veritabani.Listele(
-                "SELECT Ad, Soyad, Telefon, Notlar FROM Musteriler WHERE MusteriId = $musteri", ("$musteri", musteriId)).Rows[0];
-            ad.Text = $"{kisi["Ad"]}";
-            soyad.Text = $"{kisi["Soyad"]}";
-            telefon.Text = $"{kisi["Telefon"]}";
-            notlar.Text = $"{kisi["Notlar"]}";
+            Musteri musteri = depo.Getir(musteriId);
+            ad.Text = musteri.Ad;
+            soyad.Text = musteri.Soyad;
+            telefon.Text = musteri.Telefon;
+            notlar.Text = musteri.Notlar ?? "";
         }
 
         private void Kaydet()
         {
-            string? hata = MusteriBilgisi.HataBul(ad.Text, soyad.Text, telefon.Text, musteriId);
-            hata ??= satis?.HataBul();
-            if (hata != null)
+            var musteri = new Musteri
             {
-                XtraMessageBox.Show(this, hata, "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            var bilgiler = new List<(string Ad, object? Deger)>
-            {
-                ("$ad", ad.Text.Trim()), ("$soyad", soyad.Text.Trim()),
-                ("$telefon", MusteriBilgisi.TelefonDuzelt(telefon.Text)),
-                ("$notlar", notlar.Text.Trim() == "" ? null : notlar.Text.Trim())
+                Id = musteriId, Ad = ad.Text, Soyad = soyad.Text, Telefon = telefon.Text, Notlar = notlar.Text
             };
-            if (satis != null)
+            try
             {
-                // Müşteri ve satış birlikte kaydedilir: biri hata verirse ikisi de kaydedilmez
-                Veritabani.TopluCalistir(new[]
-                {
-                    ("INSERT INTO Musteriler (Ad, Soyad, Telefon, Notlar) VALUES ($ad, $soyad, $telefon, $notlar)",
-                        bilgiler.ToArray()),
-                    satis.Komut(null)
-                });
+                if (satis != null) depo.SatislaEkle(musteri, satis.Oku(null));
+                else depo.Kaydet(musteri);
+                DialogResult = DialogResult.OK;
             }
-            else
+            catch (KuralHatasi hata)
             {
-                bilgiler.Add(("$musteri", musteriId));
-                Veritabani.Calistir("UPDATE Musteriler SET Ad = $ad, Soyad = $soyad, Telefon = $telefon, Notlar = $notlar "
-                    + "WHERE MusteriId = $musteri", bilgiler.ToArray());
+                XtraMessageBox.Show(this, hata.Message, "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
-            DialogResult = DialogResult.OK;
         }
     }
 }

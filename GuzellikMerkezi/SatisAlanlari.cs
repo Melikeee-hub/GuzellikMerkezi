@@ -15,8 +15,8 @@ namespace GuzellikMerkezi
             Tablo.SecimListesiYap(islem, "İşlem seçin");
             islem.Properties.DataSource = Veritabani.Listele(Sorgular.IslemSecimi);
             // İşlem seçilince liste fiyatı gelir; indirim yapıldıysa üstüne yazılır
-            islem.EditValueChanged += (gonderen, e) => tutar.Value = Convert.ToDecimal(Veritabani.TekDeger(
-                "SELECT Fiyat FROM Hizmetler WHERE HizmetId = $hizmet", ("$hizmet", islem.EditValue)) ?? 0);
+            islem.EditValueChanged += (gonderen, e) =>
+                tutar.Value = SecilenHizmet == 0 ? 0 : new HizmetDeposu().Getir(SecilenHizmet).Fiyat;
 
             for (int i = 1; i <= 12; i++) taksit.Properties.Items.Add(i);
             taksit.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
@@ -27,18 +27,13 @@ namespace GuzellikMerkezi
             Tablo.SatirEkle(satirlar, "Taksit sayısı", taksit);
         }
 
-        public string? HataBul()
-        {
-            if (islem.EditValue is null or DBNull) return "Alacağı işlemi seçin.";
-            return tutar.Value <= 0 ? "Toplam tutar 0'dan büyük olmalı." : null;
-        }
+        private long SecilenHizmet => islem.EditValue is null or DBNull ? 0 : Convert.ToInt64(islem.EditValue);
 
-        // musteriId null ise satış, aynı anda eklenen yeni müşteriye yazılır.
-        public (string Sql, (string Ad, object? Deger)[] Parametreler) Komut(object? musteriId) =>
-            (Sorgular.PaketEkle, new (string, object?)[]
-            {
-                ("$musteri", musteriId), ("$hizmet", islem.EditValue),
-                ("$tutar", (double)Math.Round(tutar.Value, 2)), ("$taksit", Convert.ToInt32(taksit.EditValue))
-            });
+        // Yazılanlardan satış nesnesi oluşturur. musteriId null ise satış, aynı anda eklenen yeni müşteriye yazılır.
+        public Satis Oku(long? musteriId) => new Satis
+        {
+            MusteriId = musteriId, HizmetId = SecilenHizmet,
+            Tutar = tutar.Value, TaksitSayisi = Convert.ToInt32(taksit.EditValue)
+        };
     }
 }

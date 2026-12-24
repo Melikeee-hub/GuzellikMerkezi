@@ -41,7 +41,7 @@ namespace GuzellikMerkezi
                 BeginInvoke(() => TaksitAc(satir, no));
             };
 
-            tablo.DataSource = VeriHazirla();
+            Yenile();
         }
 
         // Çok taksit varsa sütunlar sıkışmasın, yana kaydırılsın
@@ -54,7 +54,7 @@ namespace GuzellikMerkezi
         }
 
         // Satışları okur, her taksit için bir sütun ekler. Her ödeme sadece kendi taksitinden düşer.
-        private static DataTable VeriHazirla()
+        protected override DataTable VeriGetir()
         {
             DataTable satislar = Veritabani.Listele(Sorgular.Odemeler);
             int enCok = satislar.Rows.Cast<DataRow>().Select(s => Convert.ToInt32(s["Taksit Sayısı"])).DefaultIfEmpty(1).Max();
@@ -80,7 +80,7 @@ namespace GuzellikMerkezi
                         : Tablo.Para((double)taksit));
                 }
             }
-            return Tablo.NumaralariGizle(satislar);
+            return satislar;
         }
 
         private static decimal[] Taksitleri(DataRow satis) =>
@@ -89,17 +89,10 @@ namespace GuzellikMerkezi
         // Taksit penceresini açar: ödeme girme ve yanlış ödemeyi silme orada yapılır.
         private void TaksitAc(DataRow satis, int no)
         {
-            using var form = new OdemeFormu(satis["PaketId"], no, $"{satis["Müşteri"]}",
+            using var form = new OdemeFormu(Convert.ToInt64(satis["PaketId"]), no, $"{satis["Müşteri"]}",
                 $"{satis["Aldığı İşlem"]}", Taksitleri(satis)[no - 1]);
             form.ShowDialog(this);
             Yenile();
-        }
-
-        private void Yenile()
-        {
-            int satir = gorunum.FocusedRowHandle;
-            tablo.DataSource = VeriHazirla();
-            gorunum.FocusedRowHandle = satir;
         }
     }
 }

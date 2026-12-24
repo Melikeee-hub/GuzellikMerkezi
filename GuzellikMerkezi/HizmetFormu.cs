@@ -1,5 +1,4 @@
 ﻿using System.ComponentModel;
-using System.Data;
 using DevExpress.XtraEditors;
 
 namespace GuzellikMerkezi
@@ -8,6 +7,7 @@ namespace GuzellikMerkezi
     [DesignerCategory("Code")]
     public class HizmetFormu : XtraForm
     {
+        private readonly HizmetDeposu depo = new HizmetDeposu();
         private readonly long hizmetId;
         private readonly TextEdit ad = new TextEdit();
         private readonly SpinEdit seans = new SpinEdit();
@@ -43,48 +43,23 @@ namespace GuzellikMerkezi
 
         private void BilgileriDoldur()
         {
-            DataRow hizmet = Veritabani.Listele(
-                "SELECT HizmetAdi, SeansSayisi, Fiyat FROM Hizmetler WHERE HizmetId = $hizmet", ("$hizmet", hizmetId)).Rows[0];
-            ad.Text = $"{hizmet["HizmetAdi"]}";
-            seans.Value = Convert.ToDecimal(hizmet["SeansSayisi"]);
-            fiyat.Value = Convert.ToDecimal(hizmet["Fiyat"]);
+            Hizmet hizmet = depo.Getir(hizmetId);
+            ad.Text = hizmet.Ad;
+            seans.Value = hizmet.SeansSayisi;
+            fiyat.Value = hizmet.Fiyat;
         }
 
         private void Kaydet()
         {
-            string? hata = HataBul();
-            if (hata != null)
+            try
             {
-                XtraMessageBox.Show(this, hata, "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
+                depo.Kaydet(new Hizmet { Id = hizmetId, Ad = ad.Text, SeansSayisi = seans.Value, Fiyat = fiyat.Value });
+                DialogResult = DialogResult.OK;
             }
-
-            // Eski satışlar kendi seans ve tutarını sakladığı için bu değişiklikten etkilenmez
-            var bilgiler = new List<(string Ad, object? Deger)>
+            catch (KuralHatasi hata)
             {
-                ("$ad", ad.Text.Trim()), ("$seans", (long)seans.Value), ("$fiyat", (double)Math.Round(fiyat.Value, 2))
-            };
-            string sql = "INSERT INTO Hizmetler (HizmetAdi, SeansSayisi, Fiyat) VALUES ($ad, $seans, $fiyat)";
-            if (hizmetId != 0)
-            {
-                sql = "UPDATE Hizmetler SET HizmetAdi = $ad, SeansSayisi = $seans, Fiyat = $fiyat WHERE HizmetId = $hizmet";
-                bilgiler.Add(("$hizmet", hizmetId));
+                XtraMessageBox.Show(this, hata.Message, "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
-            Veritabani.Calistir(sql, bilgiler.ToArray());
-            DialogResult = DialogResult.OK;
-        }
-
-        private string? HataBul()
-        {
-            if (ad.Text.Trim() == "") return "Hizmet adını yazın.";
-            if (seans.Value < 1 || seans.Value > 100 || seans.Value != Math.Truncate(seans.Value))
-                return "Seans sayısı 1 ile 100 arasında tam sayı olmalı.";
-            if (fiyat.Value <= 0) return "Fiyat 0'dan büyük olmalı.";
-
-            long ayniAd = Convert.ToInt64(Veritabani.TekDeger(
-                "SELECT COUNT(*) FROM Hizmetler WHERE HizmetAdi = $ad AND HizmetId <> $hizmet",
-                ("$ad", ad.Text.Trim()), ("$hizmet", hizmetId)));
-            return ayniAd > 0 ? "Bu adda bir hizmet zaten var." : null;
         }
     }
 }

@@ -7,6 +7,8 @@ namespace GuzellikMerkezi
     [DesignerCategory("Code")]
     public class MusteriEkrani : ListeEkrani
     {
+        private readonly MusteriDeposu depo = new MusteriDeposu();
+
         public MusteriEkrani() : base("Müşteriler")
         {
             AltinCizgiliYap();
@@ -17,12 +19,7 @@ namespace GuzellikMerkezi
             Yenile();
         }
 
-        private void Yenile()
-        {
-            int satir = gorunum.FocusedRowHandle;
-            tablo.DataSource = Tablo.NumaralariGizle(Veritabani.Listele(Sorgular.Musteriler));
-            gorunum.FocusedRowHandle = satir;
-        }
+        protected override DataTable VeriGetir() => Veritabani.Listele(Sorgular.Musteriler);
 
         private void FormAc(long musteriId)
         {
@@ -33,43 +30,34 @@ namespace GuzellikMerkezi
         // Kayıtlı müşteri yeni bir işlem satın alınca
         private void IslemEkle()
         {
-            DataRow? musteri = gorunum.GetFocusedDataRow();
-            if (musteri == null) { Uyar("Önce listeden bir müşteri seçin."); return; }
-            using var form = new SatisFormu(musteri["MusteriId"], $"{musteri["Müşteri"]}");
+            DataRow? musteri = SeciliSatir("müşteri");
+            if (musteri == null) return;
+            using var form = new SatisFormu(Convert.ToInt64(musteri["MusteriId"]), $"{musteri["Müşteri"]}");
             if (form.ShowDialog(this) == DialogResult.OK) Yenile();
         }
 
         private void Duzenle()
         {
-            DataRow? musteri = gorunum.GetFocusedDataRow();
-            if (musteri == null) { Uyar("Önce listeden bir müşteri seçin."); return; }
+            DataRow? musteri = SeciliSatir("müşteri");
+            if (musteri == null) return;
             FormAc(Convert.ToInt64(musteri["MusteriId"]));
         }
 
         private void Sil()
         {
-            DataRow? musteri = gorunum.GetFocusedDataRow();
-            if (musteri == null) { Uyar("Önce listeden bir müşteri seçin."); return; }
+            DataRow? musteri = SeciliSatir("müşteri");
+            if (musteri == null) return;
 
             // Silmeden önce birlikte nelerin gideceğini göster
-            var kisi = ("$musteri", (object?)musteri["MusteriId"]);
-            DataRow kayit = Veritabani.Listele(Sorgular.MusteriKayitlari, kisi).Rows[0];
+            long id = Convert.ToInt64(musteri["MusteriId"]);
+            DataRow kayit = Veritabani.Listele(Sorgular.MusteriKayitlari, ("$musteri", id)).Rows[0];
             string soru = $"{musteri["Müşteri"]} silinsin mi?";
             if (Convert.ToInt64(kayit["Islem"]) > 0)
                 soru += $"\n\nBunlar da silinecek:\n{kayit["Islem"]} satış, {kayit["Seans"]} seans, {kayit["Odeme"]} ödeme kaydı"
                       + $"\nKalan borcu: {Tablo.Para(Convert.ToDouble(kayit["Borc"]))}";
             if (!Onay(soru + "\n\nBu işlem geri alınamaz.")) return;
 
-            // Önce müşteriye bağlı kayıtlar, en son müşteri. Hepsi birlikte silinir veya hiçbiri silinmez.
-            const string paketleri = "(SELECT PaketId FROM Paketler WHERE MusteriId = $musteri)";
-            var p = new[] { kisi };
-            Veritabani.TopluCalistir(new[]
-            {
-                ("DELETE FROM Odemeler WHERE PaketId IN " + paketleri, p),
-                ("DELETE FROM Seanslar WHERE PaketId IN " + paketleri, p),
-                ("DELETE FROM Paketler WHERE MusteriId = $musteri", p),
-                ("DELETE FROM Musteriler WHERE MusteriId = $musteri", p)
-            });
+            depo.Sil(id);
             Yenile();
         }
     }

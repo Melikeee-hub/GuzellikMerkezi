@@ -1,24 +1,19 @@
 ﻿using System.ComponentModel;
+using System.Data;
 using DevExpress.XtraEditors;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Views.Grid;
 
 namespace GuzellikMerkezi
 {
-    // Başlık + arama kutusu + tablo. Bütün liste ekranlarının temeli budur.
+    // Başlık + arama kutusu + tablo. Müşteriler, Ödemeler ve Hizmetler ekranları bundan miras alır.
     [DesignerCategory("Code")]
-    public class ListeEkrani : XtraUserControl
+    public abstract class ListeEkrani : XtraUserControl
     {
         protected readonly GridControl tablo;
         protected readonly GridView gorunum;
         private readonly Panel ustCubuk = new Panel { Dock = DockStyle.Top, Height = 54, Padding = new Padding(14, 8, 14, 10), BackColor = Tema.Zemin };
 
-        public ListeEkrani(string baslik, string sorgu) : this(baslik)
-        {
-            tablo.DataSource = Veritabani.Listele(sorgu);
-        }
-
-        // Verisini kendisi hazırlayan ekranlar (Müşteriler, Ödemeler gibi) bunu kullanır.
         protected ListeEkrani(string baslik)
         {
             (tablo, gorunum) = Tablo.Olustur(aramaGoster: true);
@@ -31,6 +26,25 @@ namespace GuzellikMerkezi
             Controls.Add(tablo);
             Controls.Add(Tema.Cizgi());
             Controls.Add(ustCubuk);
+        }
+
+        // Her ekran kendi verisini getirir (polimorfizm: Yenile hangisinin geleceğini bilmez).
+        protected abstract DataTable VeriGetir();
+
+        // Listeyi yeniden okur, seçili satırı korur.
+        protected void Yenile()
+        {
+            int satir = gorunum.FocusedRowHandle;
+            tablo.DataSource = Tablo.NumaralariGizle(VeriGetir());
+            gorunum.FocusedRowHandle = satir;
+        }
+
+        // Seçili satır yoksa uyarır ve null döndürür.
+        protected DataRow? SeciliSatir(string neSecilmeli)
+        {
+            DataRow? satir = gorunum.GetFocusedDataRow();
+            if (satir == null) Uyar($"Önce listeden bir {neSecilmeli} seçin.");
+            return satir;
         }
 
         // Altın çizgili görünüm: gri arama şeridi yerine krem zeminde arama kutusu, kenarlarda boşluk.

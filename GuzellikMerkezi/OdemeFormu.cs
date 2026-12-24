@@ -10,7 +10,8 @@ namespace GuzellikMerkezi
     [DesignerCategory("Code")]
     public class OdemeFormu : XtraForm
     {
-        private readonly object paketId;
+        private readonly IDepo<Odeme> depo = new OdemeDeposu();
+        private readonly long paketId;
         private readonly int taksitNo;
         private readonly decimal taksitTutari;
         private decimal kalan;
@@ -24,7 +25,7 @@ namespace GuzellikMerkezi
         private readonly GridControl odemeler;
         private readonly GridView gorunum;
 
-        public OdemeFormu(object paketId, int taksitNo, string musteri, string islem, decimal taksitTutari)
+        public OdemeFormu(long paketId, int taksitNo, string musteri, string islem, decimal taksitTutari)
         {
             this.paketId = paketId;
             this.taksitNo = taksitNo;
@@ -75,17 +76,15 @@ namespace GuzellikMerkezi
 
         private void Kaydet()
         {
-            decimal girilen = Math.Round(tutar.Value, 2);
-            if (girilen <= 0 || girilen > kalan)
+            try
             {
-                XtraMessageBox.Show(this, "Tutar 0'dan büyük olmalı ve bu taksitin kalanını geçmemeli.\n"
-                    + "Fazla getirdiyse artanı diğer ayın kutusuna tıklayıp girin.",
-                    "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
+                depo.Kaydet(new Odeme { PaketId = paketId, TaksitNo = taksitNo, Tutar = tutar.Value, TaksitKalani = kalan });
+                DialogResult = DialogResult.OK;
             }
-            Veritabani.Calistir("INSERT INTO Odemeler (PaketId, Tutar, TaksitNo) VALUES ($paket, $tutar, $no)",
-                ("$paket", paketId), ("$tutar", (double)girilen), ("$no", taksitNo));
-            DialogResult = DialogResult.OK;
+            catch (KuralHatasi hata)
+            {
+                XtraMessageBox.Show(this, hata.Message, "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
 
         private void Sil()
@@ -97,7 +96,7 @@ namespace GuzellikMerkezi
             if (XtraMessageBox.Show(this, $"{tarih} tarihli {Tablo.Para(Convert.ToDouble(odeme["Tutar"]))} ödeme silinsin mi?",
                     "Onay", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
 
-            Veritabani.Calistir("DELETE FROM Odemeler WHERE OdemeId = $odeme", ("$odeme", odeme["OdemeId"]));
+            depo.Sil(Convert.ToInt64(odeme["OdemeId"]));
             Yenile(); // pencere açık kalır, doğru tutar hemen girilebilir
         }
     }

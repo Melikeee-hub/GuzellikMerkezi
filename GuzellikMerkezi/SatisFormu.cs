@@ -7,7 +7,9 @@ namespace GuzellikMerkezi
     [DesignerCategory("Code")]
     public class SatisFormu : XtraForm
     {
-        public SatisFormu(object musteriId, string musteri)
+        private readonly IDepo<Satis> depo = new SatisDeposu();
+
+        public SatisFormu(long musteriId, string musteri)
         {
             Text = musteri + " - İşlem Ekle";
             ClientSize = new Size(480, 216);
@@ -25,14 +27,15 @@ namespace GuzellikMerkezi
             Tema.Boya(kaydet, Tema.Gul);
             kaydet.Click += (gonderen, e) =>
             {
-                string? hata = satis.HataBul();
-                if (hata != null)
+                try
                 {
-                    XtraMessageBox.Show(this, hata, "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return;
+                    depo.Kaydet(satis.Oku(musteriId));
+                    DialogResult = DialogResult.OK;
                 }
-                Veritabani.TopluCalistir(new[] { satis.Komut(musteriId) });
-                DialogResult = DialogResult.OK;
+                catch (KuralHatasi hata)
+                {
+                    XtraMessageBox.Show(this, hata.Message, "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
             };
             Tablo.SatirEkle(satirlar, "", kaydet);
             Controls.Add(satirlar);
