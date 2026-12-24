@@ -29,6 +29,17 @@
                      WHERE p.MusteriId = $musteri) AS Odeme,
                    (SELECT COALESCE(SUM(KalanBorc), 0) FROM PaketOzeti WHERE MusteriId = $musteri) AS Borc";
 
+        // Müşteri özeti için: her satışın seans, randevu ve ödeme durumu
+        public const string MusteriDurumu = @"
+            SELECT o.*,
+                   (SELECT COUNT(*) FROM Seanslar s
+                     WHERE s.PaketId = o.PaketId AND s.Durum = 'Gelmedi') AS Gelmedigi,
+                   (SELECT MIN(s.Tarih || ' ' || s.Saat) FROM Seanslar s
+                     WHERE s.PaketId = o.PaketId AND s.Durum = 'Bekliyor') AS Siradaki
+            FROM PaketOzeti o
+            WHERE o.MusteriId = $musteri
+            ORDER BY o.PaketId";
+
         public const string Hizmetler = @"
             SELECT HizmetId, HizmetAdi AS [Hizmet], SeansSayisi AS [Seans Sayısı], CAST(Fiyat AS REAL) AS [Fiyat]
             FROM Hizmetler

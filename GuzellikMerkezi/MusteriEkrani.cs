@@ -16,6 +16,7 @@ namespace GuzellikMerkezi
             DugmeEkle("İşlem Ekle", 110, IslemEkle);
             DugmeEkle("Düzenle", 100, Duzenle);
             DugmeEkle("Sil", 80, Sil);
+            DugmeEkle("Özetle", 90, Ozetle);
             Yenile();
         }
 
@@ -34,6 +35,15 @@ namespace GuzellikMerkezi
             if (musteri == null) return;
             using var form = new SatisFormu(Convert.ToInt64(musteri["MusteriId"]), $"{musteri["Müşteri"]}");
             if (form.ShowDialog(this) == DialogResult.OK) Yenile();
+        }
+
+        // Yapay zekâ müşterinin durumunu birkaç cümleyle anlatır
+        private void Ozetle()
+        {
+            DataRow? musteri = SeciliSatir("müşteri");
+            if (musteri == null) return;
+            using var form = new OzetFormu(Convert.ToInt64(musteri["MusteriId"]));
+            form.ShowDialog(this);
         }
 
         private void Duzenle()
