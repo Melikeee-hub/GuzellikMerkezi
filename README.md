@@ -17,7 +17,7 @@ Fırat Üniversitesi Teknoloji Fakültesi Yazılım Mühendisliği Bölümü, **
 - **PDF çıktısı:** Seçilen müşterinin taksitlerini ve kalan borcunu gösteren ödeme özeti.
 - **Yapay zekâ asistanı:**
   - "Ayşe Örnek yarın saat 3'te lazere gelecek" cümlesinden randevu hazırlar. Kaydetmeden önce kullanıcı onaylar.
-  - Müşterinin seans ve ödeme durumunu birkaç cümleyle özetler.
+  - "Zeynep'in durumu nedir?" gibi soruları anlar, müşterinin seans, randevu ve ödeme durumunu kayıtlardan gösterir.
 
 ## Kullanılan teknolojiler
 

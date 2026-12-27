@@ -3,56 +3,57 @@ using System.Globalization;
 
 namespace GuzellikMerkezi
 {
-    // Müşterinin durumunu birkaç cümleyle özetler.
-    // Bütün sayıları uygulama hesaplar, yapay zekâ sadece bunları okunur cümlelere çevirir.
+    // Müşterinin seans, randevu ve ödeme durumunu cümlelerle anlatır.
+    // Hangi müşterinin sorulduğunu yapay zekâ anlar; cümleleri ise uygulama kayıtlardan kurar.
+    // Küçük modeller "20 seans kaldı" yerine "20 seans tamamlandı" yazabildiği için bu iş ona bırakılmaz.
     public class MusteriOzetleyici
     {
-        private const string Yonerge =
-            "Güzellik merkezi çalışanına bir müşterinin durumunu Türkçe olarak 2-3 kısa cümleyle anlat.\n"
-            + "Sadece verilen bilgileri kullan. Sayıları ve tarihleri rakamla, aynen yaz; hesap yapma.\n"
-            + "Yorum, öneri veya yeni bilgi ekleme. Düz yazı yaz; başlık, liste ve işaret kullanma.";
-
-        private readonly IYapayZeka yapayZeka;
-
-        public MusteriOzetleyici(IYapayZeka yapayZeka) => this.yapayZeka = yapayZeka;
-
-        public async Task<string> OzetleAsync(string bilgiler, CancellationToken iptal)
+        public string Ozetle(Musteri musteri)
         {
-            string ozet = (await yapayZeka.SorAsync(Yonerge, bilgiler, null, iptal)).Trim();
-            // Bilgilerde olmayan bir sayı yazdıysa özete güvenilmez
-            if (ozet == "" || Metin.UydurmaSayiVar(ozet, bilgiler))
-                throw new KuralHatasi("Yapay zekâ bu özette hata yaptı, o yüzden gösterilmiyor.");
-            return ozet;
-        }
-
-        // Veritabanındaki kayıtlardan bilgi satırlarını hazırlar.
-        public string BilgileriTopla(Musteri musteri)
-        {
-            var satirlar = new List<string> { $"Müşteri: {musteri.TamAd}" };
+            var satirlar = new List<string> { musteri.TamAd };
             if (musteri.Notlar != null) satirlar.Add($"Not: {musteri.Notlar}");
 
             DataRowCollection paketler = Veritabani.Listele(Sorgular.MusteriDurumu, ("$musteri", musteri.Id)).Rows;
             if (paketler.Count == 0) satirlar.Add("Henüz aldığı bir işlem yok.");
-            foreach (DataRow paket in paketler) satirlar.AddRange(PaketSatirlari(paket));
+            foreach (DataRow paket in paketler)
+            {
+                satirlar.Add("");
+                satirlar.Add($"{paket["HizmetAdi"]}");
+                satirlar.Add("• " + SeansCumlesi(paket));
+                if (RandevuCumlesi(paket) is string randevu) satirlar.Add("• " + randevu);
+                satirlar.Add("• " + OdemeCumlesi(paket));
+            }
             return string.Join("\n", satirlar);
         }
 
-        private static IEnumerable<string> PaketSatirlari(DataRow p)
+        private static string SeansCumlesi(DataRow p)
         {
-            yield return "";
-            yield return $"Aldığı işlem: {p["HizmetAdi"]}";
-            yield return $"Seans: toplam {p["ToplamSeans"]}, geldiği {p["GelinenSeans"]}, kalan {p["KalanSeans"]}";
-            if (Convert.ToInt32(p["Gelmedigi"]) > 0) yield return $"Gelmediği randevu sayısı: {p["Gelmedigi"]}";
-            if (p["Siradaki"] is string siradaki)
-                yield return "Sıradaki randevusu: " + DateTime.ParseExact(siradaki, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)
-                    .ToString("d MMMM dddd, HH:mm", Tablo.Turkce);
-            else if (Convert.ToInt32(p["KalanSeans"]) > 0) yield return "Sıradaki randevusu: yok";
+            int toplam = Convert.ToInt32(p["ToplamSeans"]), geldigi = Convert.ToInt32(p["GelinenSeans"]);
+            int kalan = Convert.ToInt32(p["KalanSeans"]), gelmedigi = Convert.ToInt32(p["Gelmedigi"]);
 
+            string cumle = kalan <= 0 ? $"{toplam} seansın tamamını kullandı."
+                : geldigi == 0 ? $"Henüz hiç gelmedi, {kalan} seansı duruyor."
+                : $"{toplam} seanstan {geldigi} tanesine geldi, {kalan} seansı kaldı.";
+            return gelmedigi > 0 ? cumle + $" {gelmedigi} randevusuna gelmedi." : cumle;
+        }
+
+        // Seansı bitmiş ve randevusu olmayan işlem için söylenecek bir şey yoktur (null).
+        private static string? RandevuCumlesi(DataRow p)
+        {
+            if (p["Siradaki"] is string siradaki)
+                return "Sıradaki randevusu: " + DateTime.ParseExact(siradaki, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)
+                    .ToString("d MMMM dddd, HH:mm", Tablo.Turkce);
+            return Convert.ToInt32(p["KalanSeans"]) > 0 ? "Verilmiş randevusu yok." : null;
+        }
+
+        private static string OdemeCumlesi(DataRow p)
+        {
             decimal borc = Convert.ToDecimal(p["KalanBorc"]);
-            if (borc <= 0) { yield return "Ödeme: tamamı ödendi"; yield break; }
-            yield return $"Kalan borcu: {Tablo.Para((double)borc)}";
+            if (borc <= 0) return "Borcu yok, tamamını ödedi.";
+
             decimal beklenen = BuAyaKadarBeklenen(p);
-            yield return beklenen > 0 ? $"Bu ay dahil ödemesi gereken: {Tablo.Para((double)beklenen)}" : "Bu ayın ödemesi: tamam";
+            return $"Kalan borcu {Tablo.Para((double)borc)}. "
+                + (beklenen > 0 ? $"Bu ay dahil ödemesi gereken {Tablo.Para((double)beklenen)}." : "Bu ay ödemesi gereken yok.");
         }
 
         // Satış ayından bu aya kadarki taksitlerin ödenmemiş kısmı

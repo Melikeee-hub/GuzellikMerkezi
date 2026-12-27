@@ -1,9 +1,6 @@
-﻿using System.Globalization;
-using System.Text.RegularExpressions;
-
-namespace GuzellikMerkezi
+﻿namespace GuzellikMerkezi
 {
-    // Yapay zekâ sınıflarının ortak yazı işleri: sadeleştirme, benzerlik ve sayı kontrolü.
+    // Yapay zekâ sınıflarının ortak yazı işleri: sadeleştirme ve benzerlik.
     public static class Metin
     {
         // Küçük harfe çevirir ve Türkçe harfleri sadeleştirir: "ayse" yazan "Ayşe"yi bulabilsin.
@@ -24,17 +21,8 @@ namespace GuzellikMerkezi
             return aranan.Count(a => kelimeler.Any(k => Benziyor(a, k)));
         }
 
-        // Yapay zekâ, kendisine verilmeyen bir sayı yazmış mı?
-        public static bool UydurmaSayiVar(string cevap, string verilenler) =>
-            Sayilar(cevap).Except(Sayilar(verilenler)).Any();
-
         // "lazere" ile "lazer" aynı sayılır; kısa kelimeler birebir aynı olmalı.
         private static bool Benziyor(string a, string b) =>
             a == b || (Math.Min(a.Length, b.Length) >= 4 && (a.StartsWith(b) || b.StartsWith(a)));
-
-        // Yazıdaki sayılar: "4.000,00 TL, 25 Aralık 15:00" -> 4000, 25, 15, 0
-        private static HashSet<decimal> Sayilar(string yazi) =>
-            Regex.Matches(yazi, @"\d+(\.\d{3})*(,\d+)?")
-                .Select(s => decimal.Parse(s.Value, NumberStyles.Number, Tablo.Turkce)).ToHashSet();
     }
 }

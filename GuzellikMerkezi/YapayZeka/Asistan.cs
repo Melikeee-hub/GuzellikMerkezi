@@ -39,13 +39,12 @@ namespace GuzellikMerkezi
 
         private readonly IYapayZeka yapayZeka;
         private readonly RandevuYorumlayici randevular;
-        private readonly MusteriOzetleyici ozetler;
+        private readonly MusteriOzetleyici ozetler = new MusteriOzetleyici();
 
         public Asistan(IYapayZeka yapayZeka)
         {
             this.yapayZeka = yapayZeka;
             randevular = new RandevuYorumlayici(yapayZeka);
-            ozetler = new MusteriOzetleyici(yapayZeka);
         }
 
         // secilenIs: kullanıcı hazır düğmelerden birine bastıysa dolu gelir, tahmin gerekmez.
@@ -62,7 +61,7 @@ namespace GuzellikMerkezi
             return yapilacak switch
             {
                 AsistanIsi.Randevu => RandevuCevabi(await randevular.YorumlaAsync(cumle, iptal)),
-                AsistanIsi.Ozet => await OzetCevabiAsync(cumle, musteri, iptal),
+                AsistanIsi.Ozet => OzetCevabi(cumle, musteri),
                 _ => new AsistanCevabi { Yazi = Yardim }
             };
         }
@@ -94,17 +93,11 @@ namespace GuzellikMerkezi
             return new AsistanCevabi { Yazi = string.Join("\n", satirlar).Trim(), Randevu = istek };
         }
 
-        // Özetin altına kesin bilgiler de yazılır; özet hatalıysa sadece bilgiler görünür.
-        private async Task<AsistanCevabi> OzetCevabiAsync(string cumle, string ad, CancellationToken iptal)
+        private AsistanCevabi OzetCevabi(string cumle, string ad)
         {
             var (id, eksik) = MusteriBulucu.Bul(cumle, ad);
             if (id == null) throw new KuralHatasi(eksik);
-
-            string bilgiler = ozetler.BilgileriTopla(new MusteriDeposu().Getir(id.Value));
-            string ozet;
-            try { ozet = await ozetler.OzetleAsync(bilgiler, iptal); }
-            catch (KuralHatasi hata) { ozet = hata.Message; }
-            return new AsistanCevabi { Yazi = ozet + "\n\nKayıtlardaki bilgiler\n" + bilgiler };
+            return new AsistanCevabi { Yazi = ozetler.Ozetle(new MusteriDeposu().Getir(id.Value)) };
         }
     }
 }
