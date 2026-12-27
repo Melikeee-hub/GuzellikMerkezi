@@ -23,7 +23,7 @@ namespace GuzellikMerkezi
             // Üst: gün seçimi
             var baslik = Yazi(Tema.Baslik(18F));
             baslik.Text = "Randevular";
-            baslik.Size = new Size(150, 34);
+            baslik.Size = new Size(180, 34);
             gunAdi.Size = new Size(160, 34);
             var ust = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 56, Padding = new Padding(12, 9, 0, 0), WrapContents = false };
             foreach (Control parca in new Control[]
@@ -95,7 +95,7 @@ namespace GuzellikMerkezi
                 Satir($"{r["HizmetAdi"]}", 10F, FontStyle.Regular, 24),
                 Satir($"Toplam {r["ToplamSeans"]} seans", 10F, FontStyle.Regular, 24),
                 Satir(sira, 11F, FontStyle.Bold, 28),
-                Satir(odeme == 0 ? "Ödemesi güncel" : $"Ödeyeceği: {Tablo.Para(odeme)}", 10F, FontStyle.Regular, 24)
+                Satir(odeme == 0 ? "Ödeyeceği: yok" : $"Ödeyeceği: {Tablo.Para(odeme)}", 10F, FontStyle.Regular, 24)
             };
             foreach (Label satir in satirlar.Reverse()) kart.Controls.Add(satir);
 
