@@ -25,6 +25,15 @@ namespace GuzellikMerkezi
             MaximizeBox = false;
             MinimizeBox = false;
 
+            ad.KeyPress += IlkHarfiBuyut;
+            soyad.KeyPress += IlkHarfiBuyut;
+            telefon.Properties.NullValuePrompt = "0500 000 00 00";
+            // BeginInvoke: harf kutuya tam yerleşsin, boşlukları sonra ekle
+            telefon.EditValueChanged += (gonderen, e) =>
+            {
+                if (telefon.IsHandleCreated) telefon.BeginInvoke(TelefonuBicimle);
+            };
+
             var satirlar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Padding = new Padding(16), BackColor = Tema.Zemin };
             satirlar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 110F));
             satirlar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
@@ -42,6 +51,25 @@ namespace GuzellikMerkezi
             AcceptButton = kaydet; // Enter tuşu da kaydeder
 
             if (musteriId != 0) BilgileriDoldur();
+        }
+
+        // Yazılan harf kutuya girmeden önce çalışır: isimlerin ilk harfi kendiliğinden büyür.
+        private static void IlkHarfiBuyut(object? gonderen, KeyPressEventArgs e)
+        {
+            if (gonderen is not TextEdit kutu) return;
+            int yer = kutu.SelectionStart;
+            e.KeyChar = Musteri.HarfiAyarla(yer == 0 ? ' ' : kutu.Text[yer - 1], e.KeyChar);
+        }
+
+        // Numara yazılırken araya boşluk koyar, imleci yerinde tutar.
+        private void TelefonuBicimle()
+        {
+            string eski = telefon.Text;
+            string yeni = TelefonNumarasi.Bicimle(eski);
+            if (yeni == eski) return;
+            int yer = TelefonNumarasi.ImlecYeri(eski, telefon.SelectionStart, yeni);
+            telefon.Text = yeni;
+            telefon.SelectionStart = yer;
         }
 
         private void BilgileriDoldur()

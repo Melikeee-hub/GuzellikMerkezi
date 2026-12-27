@@ -1,5 +1,7 @@
 ﻿using System.ComponentModel;
 using System.Data;
+using System.Diagnostics;
+using System.IO;
 
 namespace GuzellikMerkezi
 {
@@ -16,6 +18,7 @@ namespace GuzellikMerkezi
             DugmeEkle("İşlem Ekle", 110, IslemEkle);
             DugmeEkle("Düzenle", 100, Duzenle);
             DugmeEkle("Sil", 80, Sil);
+            DugmeEkle("PDF", 80, PdfYap);
             Yenile();
         }
 
@@ -41,6 +44,43 @@ namespace GuzellikMerkezi
             DataRow? musteri = SeciliSatir("müşteri");
             if (musteri == null) return;
             FormAc(Convert.ToInt64(musteri["MusteriId"]));
+        }
+
+        // Seçili müşterinin ödeme özetini PDF olarak kaydeder ve açar
+        private void PdfYap()
+        {
+            DataRow? secilen = SeciliSatir("müşteri");
+            if (secilen == null) return;
+            Musteri musteri = depo.Getir(Convert.ToInt64(secilen["MusteriId"]));
+
+            using var pencere = new SaveFileDialog
+            {
+                Title = "PDF nereye kaydedilsin?",
+                Filter = "PDF dosyası|*.pdf",
+                FileName = string.Join("", (musteri.TamAd + " Ödeme Özeti").Split(Path.GetInvalidFileNameChars())),
+                InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
+            };
+            if (pencere.ShowDialog(this) != DialogResult.OK) return;
+
+            try
+            {
+                using var rapor = new OdemeOzetiRaporu(musteri);
+                rapor.ExportToPdf(pencere.FileName);
+            }
+            catch (Exception hata) when (hata is IOException or UnauthorizedAccessException)
+            {
+                Uyar("PDF kaydedilemedi.\nAynı dosya açıksa kapatın ya da başka bir ad verin.");
+                return;
+            }
+
+            try
+            {
+                Process.Start(new ProcessStartInfo(pencere.FileName) { UseShellExecute = true });
+            }
+            catch (Win32Exception)
+            {
+                Uyar("PDF kaydedildi ama açacak program bulunamadı:\n" + pencere.FileName);
+            }
         }
 
         private void Sil()
