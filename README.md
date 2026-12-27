@@ -80,10 +80,6 @@ GuzellikMerkezi/
 
 Beş tablo vardır: `Musteriler`, `Hizmetler`, `Paketler` (satışlar), `Seanslar` (randevular) ve `Odemeler`. Her satış bir müşteriye ve bir hizmete, her randevu ve ödeme de bir satışa bağlıdır.
 
-## Yapay zekâ kullanımı hakkında
-
-Bu projenin geliştirilmesinde **Claude** (Anthropic) adlı yapay zekâ aracından yararlanıldı. Projenin konusu, uygulamada hangi özelliklerin olacağı, ekranların nasıl çalışacağı ve tasarım seçimleri geliştiriciye aittir. Her özellik geliştirici tarafından denenmiş ve geri bildirimle düzeltilmiştir.
-
 ## Notlar
 
 - Uygulamadaki müşteriler örnektir, gerçek kişilere ait bilgi içermez.
