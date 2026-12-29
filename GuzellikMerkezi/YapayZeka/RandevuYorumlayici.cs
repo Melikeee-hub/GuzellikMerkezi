@@ -10,6 +10,9 @@ namespace GuzellikMerkezi
     {
         private const int GunSayisi = 30; // en fazla kaç gün sonrası yazılabilir
 
+        private static readonly string[] IslemOlmayanlar =
+            { "randevu", "randevusu", "gelecek", "gelsin", "gelir", "geliyor", "saat", "bugun", "yarin", "hanim", "bey", "islem" };
+
         private readonly IYapayZeka yapayZeka;
 
         public RandevuYorumlayici(IYapayZeka yapayZeka) => this.yapayZeka = yapayZeka;
@@ -42,7 +45,7 @@ namespace GuzellikMerkezi
             });
             return "Bir güzellik merkezinde randevu cümlelerini parçalara ayırıyorsun. Sadece JSON döndür.\n"
                 + "musteri: gelecek kişinin adı ve varsa soyadı, eksiz (\"Ayşe'ye\" -> \"Ayşe\").\n"
-                + "islem: yapılacak işlem (\"lazere\" -> \"lazer\").\n"
+                + "islem: yapılacak işlem (\"lazere\" -> \"lazer\"). Cümlede işlem yazmıyorsa boş bırak, kişinin adını yazma.\n"
                 + "gun: takvimdeki tarih. Sadece gün adı yazıldıysa en yakın olanı.\n"
                 + "saat: merkez 09:00 - 19:30 arası açık, \"3\" 15:00 demektir, \"iki buçuk\" 14:30 demektir.\n"
                 + "Cümlede yazmayan bilgiyi uydurma, boş yazı (\"\") bırak.\n\n"
@@ -82,7 +85,7 @@ namespace GuzellikMerkezi
             if (istek.MusteriId is not long id) { istek.Eksikler.Add(eksik); return istek; }
 
             istek.MusteriAdi = new MusteriDeposu().Getir(id).TamAd;
-            IslemBul(islem, istek);
+            IslemBul(cumle, islem, istek);
             return istek;
         }
 
@@ -99,12 +102,16 @@ namespace GuzellikMerkezi
         }
 
         // Müşterinin seansı kalan işlemleri arasından cümledekine en çok benzeyeni bulur.
-        private static void IslemBul(string islem, RandevuIstegi istek)
+        private static void IslemBul(string cumle, string islem, RandevuIstegi istek)
         {
             var paketler = Veritabani.Listele(Sorgular.PaketSecimi, ("$musteri", istek.MusteriId)).Rows.Cast<DataRow>().ToList();
             if (paketler.Count == 0) { istek.Eksikler.Add("Bu müşterinin kalan seansı yok."); return; }
 
-            var aranan = Metin.Kelimeler(islem);
+            // Cümlede işlem yazmıyorsa yapay zekâ boş bırakmak yerine müşterinin adını veya "randevu" gibi
+            // bir kelimeyi yazabiliyor. Bunları ve cümlede hiç geçmeyen kelimeleri dikkate alma.
+            string sadeCumle = Metin.Sadelestir(cumle);
+            var sayilmayan = Metin.Kelimeler(istek.MusteriAdi).Concat(IslemOlmayanlar).ToList();
+            var aranan = Metin.Kelimeler(islem).Where(k => sadeCumle.Contains(k) && !sayilmayan.Contains(k)).ToList();
             if (aranan.Count > 0)
             {
                 var puanli = paketler.Select(p => (Paket: p, Puan: Metin.BenzerlikPuani(aranan, $"{p["Aciklama"]}"))).ToList();
